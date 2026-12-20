@@ -25,7 +25,7 @@ enum UserSessionFlowCoordinatorAction {
 }
 
 class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
-    enum HomeTab: Hashable { case chats, spaces, search }
+    enum HomeTab: Hashable { case chats, spaces, search, tasks }
     
     private let navigationRootCoordinator: NavigationRootCoordinator
     private let navigationTabCoordinator: NavigationTabCoordinator<HomeTab>
@@ -44,6 +44,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
     private let chatsTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     private let spacesTabFlowCoordinator: SpacesTabFlowCoordinator
     private let spacesTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
+    private let tasksTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     
     private let searchScreenCoordinator: SearchScreenCoordinator?
     private let searchTabNavigationStackCoordinator: NavigationStackCoordinator?
@@ -140,9 +141,17 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
                                                               navigationStackCoordinator: onboardingStackCoordinator,
                                                               flowParameters: flowParameters)
         
+        // TEMA: «Задачи» is Temur's planner. Spaces are not part of TEMA.
+        let tasksStackCoordinator = NavigationStackCoordinator()
+        tasksStackCoordinator.setRootCoordinator(TemaPlannerCoordinator(userID: flowParameters.userSession.clientProxy.userID))
+        tasksTabDetails = .init(tag: HomeTab.tasks,
+                                title: "Задачи",
+                                icon: \.checkCircle,
+                                selectedIcon: \.checkCircleSolid)
+        
         var tabs: [NavigationTabCoordinator<HomeTab>.Tab] = [
             .init(coordinator: chatsSplitCoordinator, details: chatsTabDetails),
-            .init(coordinator: spacesSplitCoordinator, details: spacesTabDetails)
+            .init(coordinator: tasksStackCoordinator, details: tasksTabDetails)
         ]
         
         if let searchTabNavigationStackCoordinator, let searchTabDetails {
