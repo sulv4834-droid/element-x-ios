@@ -219,9 +219,7 @@ class TimelineInteractionHandler {
                                                       kind: .Unpin))
             guard let eventID = itemID.eventID else { return }
             Task { await timelineController.unpin(eventID: eventID) }
-        case .temaHighlight:
-            guard let eventID = itemID.eventID else { return }
-            TemaHighlights.shared.toggle(eventID)
+        case .temaHighlight: if let eventID = itemID.eventID { TemaHighlights.shared.toggle(eventID) }
         case .viewInRoomTimeline:
             analyticsService.trackInteraction(name: .PinnedMessageListViewTimeline)
             guard let eventID = itemID.eventID else { return }
