@@ -141,6 +141,8 @@ class SettingsScreenViewModel: SettingsScreenViewModelType, SettingsScreenViewMo
             Task { await logout() }
         case .deactivateAccount:
             actionsSubject.send(.deactivateAccount)
+        case .temaEmergencyWipe:
+            actionsSubject.send(.temaEmergencyWipe)
             
         case .mediaUploadQuality:
             actionsSubject.send(.mediaUploadQuality)

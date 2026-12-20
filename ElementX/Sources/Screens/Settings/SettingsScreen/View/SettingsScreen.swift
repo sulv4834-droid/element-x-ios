@@ -14,6 +14,7 @@ struct SettingsScreen: View {
     @Bindable var context: SettingsScreenViewModel.Context
     @State private var isHelpExpanded = false
     @State private var temaSwipes: [Date] = []
+    @State private var isConfirmingWipe = false
     
     var body: some View {
         Form {
@@ -172,6 +173,20 @@ struct SettingsScreen: View {
                             context.send(viewAction: .deactivateAccount)
                         })
             }
+            
+            ListRow(label: .action(title: "Экстренная очистка",
+                                   icon: \.error,
+                                   role: .destructive),
+                    kind: .button {
+                        isConfirmingWipe = true
+                    })
+                    .confirmationDialog("Удалить все чаты с этого iPhone?", isPresented: $isConfirmingWipe, titleVisibility: .visible) {
+                        Button("Очистить и выйти", role: .destructive) {
+                            context.send(viewAction: .temaEmergencyWipe)
+                        }
+                    } message: {
+                        Text("Вы сразу выйдете из аккаунта, а переписка, ключи, задачи и настройки TEMA будут удалены с телефона. Аккаунт, созданный кнопкой «Начать», восстановить будет нельзя.")
+                    }
         }
     }
     

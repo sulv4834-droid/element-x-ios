@@ -57,6 +57,13 @@ enum TemaQuickStart {
         return .success(credentials)
     }
 
+    /// Forgets the account made on this phone (emergency wipe).
+    static func clearCredentials() {
+        SecItemDelete([kSecClass as String: kSecClassGenericPassword,
+                       kSecAttrService as String: keychainService,
+                       kSecAttrAccount as String: keychainAccount] as CFDictionary)
+    }
+
     private static func save(_ credentials: Credentials) {
         guard let data = try? JSONEncoder().encode(credentials) else { return }
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,

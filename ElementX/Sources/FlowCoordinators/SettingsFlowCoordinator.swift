@@ -126,6 +126,9 @@ class SettingsFlowCoordinator: FlowCoordinatorProtocol {
                     actionsSubject.send(.runLogoutFlow(hasOtherVerifiedDevice: hasOtherVerifiedDevice))
                 case .deactivateAccount:
                     presentDeactivateAccount()
+                case .temaEmergencyWipe:
+                    TemaEmergencyWipe.clearLocalData()
+                    actionsSubject.send(.forceLogout)
                     
                 case .mediaUploadQuality:
                     presentMediaUploadQualitySettings()

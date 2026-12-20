@@ -26,6 +26,8 @@ enum SettingsScreenViewModelAction {
     
     case logout(hasOtherVerifiedDevice: Bool)
     case deactivateAccount
+    /// TEMA: sign out at once and delete everything TEMA keeps on this iPhone.
+    case temaEmergencyWipe
     
     case mediaUploadQuality
     case appLock
@@ -144,6 +146,7 @@ enum SettingsScreenViewAction {
     
     case logout
     case deactivateAccount
+    case temaEmergencyWipe
     
     case mediaUploadQuality
     case appLock
