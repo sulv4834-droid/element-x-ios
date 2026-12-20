@@ -148,6 +148,7 @@ targets:
         MARKETING_VERSION: $(MARKETING_VERSION)
         CURRENT_PROJECT_VERSION: $(CURRENT_PROJECT_VERSION)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APP_ICON_NAMES: "TemaIcon1 TemaIcon2 TemaIcon3 TemaIcon4 TemaIcon5 TemaIcon6 TemaIcon7 TemaIcon8 TemaIcon9 TemaIcon10 TemaIcon11 TemaIcon12"
         DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)
         SWIFT_OBJC_BRIDGING_HEADER: ElementX/SupportingFiles/ElementX-Bridging-Header.h
         SWIFT_OBJC_INTERFACE_HEADER_NAME: GeneratedInterface-Swift.h
