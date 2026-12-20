@@ -90,7 +90,7 @@ struct TemaQuickRepliesScreen: View {
     @State private var isAddingFolder = false
 
     var body: some View {
-        NavigationStack {
+        ElementNavigationStack {
             Form {
                 Section {
                     Text("Наберите «/» и слово в поле сообщения, чтобы вставить ответ.")
@@ -165,7 +165,7 @@ private struct TemaQuickReplyEditor: View {
     let onSave: (TemaQuickReply) -> Void
 
     var body: some View {
-        NavigationStack {
+        ElementNavigationStack {
             Form {
                 Section("Слово после «/»") {
                     TextField("например, привет", text: $reply.key)
