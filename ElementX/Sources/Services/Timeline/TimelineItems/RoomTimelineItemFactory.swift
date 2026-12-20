@@ -52,25 +52,9 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
             }
         case .failedToParseMessageLike(let eventType, let error):
             return buildUnsupportedTimelineItem(eventItemProxy, eventType, error, isOutgoing)
-        case .failedToParseState(let eventType, _, let error):
-            return buildUnsupportedTimelineItem(eventItemProxy, eventType, error, isOutgoing)
-        case .state(_, let content):
-            if isDM, case .roomCreate = content {
-                return nil
-            }
-            return buildStateTimelineItem(for: eventItemProxy, state: content, isOutgoing: isOutgoing)
-        case .roomMembership(userId: let userID, let displayName, change: let change, let reason):
-            if isDM, change == .joined, userID == self.userID {
-                return nil
-            }
-            return buildStateMembershipChangeTimelineItem(for: eventItemProxy, memberUserID: userID, memberDisplayName: displayName, membershipChange: change, reason: reason, isOutgoing: isOutgoing)
-        case .profileChange(let displayName, let prevDisplayName, let avatarUrl, let prevAvatarUrl):
-            return buildStateProfileChangeTimelineItem(for: eventItemProxy,
-                                                       displayName: displayName,
-                                                       previousDisplayName: prevDisplayName,
-                                                       avatarURLString: avatarUrl,
-                                                       previousAvatarURLString: prevAvatarUrl,
-                                                       isOutgoing: isOutgoing)
+        // TEMA: technical room changes (who joined, settings, profile changes, task state) are not shown in the chat, as on Android.
+        case .failedToParseState, .state, .roomMembership, .profileChange:
+            return nil
         case .callInvite:
             return buildCallInviteTimelineItem(for: eventItemProxy)
         case .rtcNotification(let callIntent, let declinedBy, let activeMembers, let callStartMillis, let isJoined):
