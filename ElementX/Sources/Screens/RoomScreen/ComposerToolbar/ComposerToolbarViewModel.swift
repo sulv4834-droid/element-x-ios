@@ -89,6 +89,9 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
                                                               bindings: .init()),
                    mediaProvider: mediaProvider)
         
+        state.temaRoomID = roomProxy.id
+        state.temaIsDM = roomProxy.infoPublisher.value.isDM
+        
         state.keyCommands = [
             .enter { [weak self] in
                 self?.process(viewAction: .sendMessage)

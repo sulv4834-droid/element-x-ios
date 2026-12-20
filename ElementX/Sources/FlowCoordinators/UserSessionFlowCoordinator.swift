@@ -147,6 +147,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         // TEMA: «Задачи» is Temur's planner. Spaces are not part of TEMA.
         let tasksStackCoordinator = NavigationStackCoordinator()
         tasksStackCoordinator.setRootCoordinator(TemaPlannerCoordinator(userID: flowParameters.userSession.clientProxy.userID))
+        TemaTasks.shared.attach(flowParameters.userSession.clientProxy)
         tasksTabDetails = .init(tag: HomeTab.tasks,
                                 title: "Задачи",
                                 icon: \.checkCircle,

@@ -33,6 +33,14 @@ struct RoomAttachmentPicker: View {
     
     var menuContent: some View {
         VStack(alignment: .leading, spacing: 0.0) {
+            if context.viewState.temaIsDM {
+                Button {
+                    TemaTasks.shared.editing = .init(roomID: context.viewState.temaRoomID, task: nil)
+                } label: {
+                    Label("Задача", icon: \.checkCircle)
+                }
+            }
+            
             Button {
                 isShowingTemaQuickReplies = true
             } label: {

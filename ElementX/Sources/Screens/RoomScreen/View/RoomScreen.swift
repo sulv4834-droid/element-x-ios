@@ -25,6 +25,7 @@ struct RoomScreen: View {
     /// Which scroll button (if any) currently has the "Mark as read" pill displayed alongside it.
     /// Set when the user long-presses one of the scroll buttons; the pill anchors to that button.
     @State private var markAsReadSource: MarkAsReadSource?
+    @State private var temaTasks = TemaTasks.shared
     
     private var isMessageSelectionActive: Bool {
         timelineContext.viewState.messageSelection.isActive
@@ -96,6 +97,16 @@ struct RoomScreen: View {
                 // This can overlay on top of the stacked banners
                 TopBannerLayer(knockRequestsBanner, isVisible: isKnockRequestsBannerVisible)
             ], footer: dateBadge)
+            // TEMA: the chat's pinned tasks under the header.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if timelineContext.viewState.isDM, !isMessageSelectionActive {
+                    TemaChatTasksBar(roomID: timelineContext.viewState.roomID, editing: $temaTasks.editing)
+                        .background(Color.compound.bgCanvasDefault)
+                }
+            }
+            .sheet(item: $temaTasks.editing) { editing in
+                TemaTaskSheet(editing: editing)
+            }
             .safeAreaInset(edge: .top) {
                 // When VoiceOver is enabled the scroll gestures don't trigger, so the banner never
                 // hides itself and the .overlay layout above would permanently obscure the top of

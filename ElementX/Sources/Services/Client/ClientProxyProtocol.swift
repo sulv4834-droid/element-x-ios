@@ -126,6 +126,9 @@ protocol ClientProxyProtocol: AnyObject {
     
     var homeserver: String { get }
     
+    /// TEMA: the session's access token, for the few server calls the SDK has no API for (room state of tasks).
+    var temaAccessToken: String? { get }
+    
     var canDeactivateAccount: Bool { get }
     
     var userIDServerName: String? { get }

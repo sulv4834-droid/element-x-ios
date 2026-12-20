@@ -83,6 +83,9 @@ struct ComposerToolbarViewState: BindableState {
     var isLocationSharingEnabled: Bool
     /// Whether the room has sticker packs to send stickers from.
     var hasStickerPacks = false
+    /// TEMA: the room, for «Задача» in the «+» menu of 1:1 chats.
+    var temaRoomID = ""
+    var temaIsDM = false
     
     var keyCommands: [WysiwygKeyCommand] = []
     

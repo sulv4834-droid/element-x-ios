@@ -25,6 +25,10 @@ struct TemaPlannerView: UIViewRepresentable {
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 0x15 / 255, green: 0x16 / 255, blue: 0x1E / 255, alpha: 1)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        // Tasks set for me in chats changed: the open planner reads them again.
+        TemaTasks.shared.onChange = { [weak webView] in
+            webView?.evaluateJavaScript("window.widgetResume&&window.widgetResume()")
+        }
         if let url = Bundle.main.url(forResource: "tema_planner", withExtension: "html") {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
@@ -73,18 +77,26 @@ final class TemaPlannerStore {
     private let defaults = UserDefaults.standard
     private let dbKey: String
     private let appearanceKey: String
+    private let signaturesKey: String
     private var db: [String: String]
+    /// Task ID → what the planner last showed of a chat task, to tell which side changed it.
+    private var signatures: [String: String]
+    private static let chatPrefix = "task-tm"
 
     init(userID: String) {
         dbKey = "tema_planner_db_\(userID)"
         appearanceKey = "tema_planner_appearance_\(userID)"
+        signaturesKey = "tema_planner_sigs_\(userID)"
         db = defaults.dictionary(forKey: dbKey) as? [String: String] ?? [:]
+        signatures = defaults.dictionary(forKey: signaturesKey) as? [String: String] ?? [:]
     }
 
     func handle(command: String, data: String) -> String {
         let result: String
         switch command {
         case "all":
+            importChatTasks()
+            sendChatChanges()
             result = TemaPlannerStore.text(db)
         case _ where command.hasPrefix("put/"):
             db[String(command.dropFirst(4))] = data
@@ -124,10 +136,78 @@ final class TemaPlannerStore {
             result = "ok"
         }
         if command.hasPrefix("put/") || command.hasPrefix("del/") || ["finishTask", "restoreTask", "reschedule", "movePlan"].contains(command) {
-            defaults.set(db, forKey: dbKey)
-            TemaPlannerReminders.reschedule(db: db, storeKey: dbKey)
+            persist()
+            sendChatChanges()
         }
         return result
+    }
+    
+    private func persist() {
+        defaults.set(db, forKey: dbKey)
+        defaults.set(signatures, forKey: signaturesKey)
+        TemaPlannerReminders.reschedule(db: db, storeKey: dbKey)
+    }
+    
+    private static func signature(title: String, date: String?, time: String?, done: Bool, hot: Bool) -> String {
+        [title, date ?? "", time ?? "", String(done), String(hot)].joined(separator: "|")
+    }
+    
+    /// Copies the tasks set for me in chats into the planner, as on Android.
+    private func importChatTasks() {
+        let tasks = TemaTasks.shared
+        var changed = false
+        for task in tasks.tasks where task.to == tasks.me {
+            let key = Self.chatPrefix + task.id
+            let signature = Self.signature(title: task.title, date: task.date, time: task.time, done: task.done, hot: task.hot)
+            if db[key] != nil, signatures[task.id] == signature { continue }
+            var record = db[key].flatMap(Self.object) ?? [
+                "created": Int64(Date.now.timeIntervalSince1970 * 1000),
+                // The chat already brings «ВЫПОЛНИТЕ ЗАДАЧУ:»; the planner adds no reminder of its own.
+                "leads": "off",
+                "body": [task.descPlain, "💬 от " + (task.fromName ?? task.from)].filter { !$0.isEmpty }.joined(separator: "\n")
+            ]
+            record["id"] = key
+            record["title"] = task.title
+            record["date"] = task.date ?? ""
+            record["time"] = task.time ?? ""
+            record["done"] = task.done
+            record["important"] = task.hot
+            db[key] = Self.text(record)
+            signatures[task.id] = signature
+            changed = true
+        }
+        if changed { persist() }
+    }
+    
+    /// Chat tasks changed in the planner (title, date, time, tick, 🔥) go back to their chats.
+    private func sendChatChanges() {
+        var changes: [TemaTask] = []
+        for (key, text) in db where key.hasPrefix(Self.chatPrefix) {
+            let taskID = String(key.dropFirst(Self.chatPrefix.count))
+            guard let record = Self.object(text), let task = TemaTasks.shared.tasks.first(where: { $0.id == taskID }) else { continue }
+            let title = record["title"] as? String ?? ""
+            let date = (record["date"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let time = (record["time"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let done = record["done"] as? Bool ?? false
+            let hot = record["important"] as? Bool ?? false
+            let signature = Self.signature(title: title, date: date, time: time, done: done, hot: hot)
+            guard signatures[taskID] != signature else { continue }
+            signatures[taskID] = signature
+            var updated = task
+            updated.title = title.isEmpty ? task.title : title
+            updated.date = date
+            updated.time = time
+            updated.done = done
+            updated.hot = hot
+            if updated != task { changes.append(updated) }
+        }
+        guard !changes.isEmpty else { return }
+        persist()
+        Task {
+            for task in changes {
+                await TemaTasks.shared.save(task)
+            }
+        }
     }
 
     /// Ticks a task; a repeating one moves to its next day instead, as in Temur's app.

@@ -285,6 +285,10 @@ class ClientProxy: ClientProxyProtocol {
         client.homeserver()
     }
     
+    var temaAccessToken: String? {
+        try? client.session().accessToken
+    }
+    
     var canDeactivateAccount: Bool {
         client.canDeactivateAccount()
     }
