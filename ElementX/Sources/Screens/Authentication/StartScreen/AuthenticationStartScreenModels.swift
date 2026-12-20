@@ -15,6 +15,8 @@ enum AuthenticationStartScreenViewModelAction {
     
     case loginDirectlyWithOAuth(data: OAuthAuthorizationDataProxy, window: UIWindow, continuation: OAuthAuthenticationPresenter.Continuation)
     case loginDirectlyWithPassword(loginHint: String?)
+    /// TEMA: the account made or found by «Начать» is signed in.
+    case temaSignedIn(UserSessionProtocol)
     
     case cancelAddingAccount
     
@@ -74,6 +76,8 @@ struct AuthenticationStartScreenViewState: BindableState {
 struct AuthenticationStartScreenViewStateBindings {
     var alertInfo: AlertInfo<AuthenticationStartScreenAlertType>?
     var showClassicAppBackupInstructions = false
+    /// TEMA: the name typed on the first screen.
+    var temaName = ""
 }
 
 enum AuthenticationStartScreenAlertType {
@@ -84,6 +88,7 @@ enum AuthenticationStartScreenAlertType {
 enum AuthenticationStartScreenViewAction {
     /// Updates the window used as the OAuth presentation anchor.
     case updateWindow(UIWindow)
+    case temaStart
     case developerOptions
     case reportProblem
     

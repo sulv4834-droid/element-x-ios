@@ -111,6 +111,8 @@ class AuthenticationStartScreenViewModel: AuthenticationStartScreenViewModelType
             Task { await login() }
         case .register:
             actionsSubject.send(.register)
+        case .temaStart:
+            Task { await temaStart() }
             
         case .continueWithClassic(let account):
             Task { await login(classicAppAccount: account) }
@@ -127,6 +129,39 @@ class AuthenticationStartScreenViewModel: AuthenticationStartScreenViewModelType
     }
     
     // MARK: - Private
+    
+    /// TEMA: signs in to the account kept on this phone, or makes one, then sets the typed name.
+    private func temaStart() async {
+        let name = state.bindings.temaName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        startLoading()
+        defer { stopLoading() }
+        
+        let credentials: TemaQuickStart.Credentials
+        if let saved = TemaQuickStart.savedCredentials {
+            credentials = saved
+        } else {
+            switch await TemaQuickStart.register() {
+            case .success(let new):
+                credentials = new
+            case .failure:
+                displayError()
+                return
+            }
+        }
+        guard case .success = await authenticationService.configure(for: TemaQuickStart.serverURL.absoluteString, flow: .login) else {
+            displayError()
+            return
+        }
+        switch await authenticationService.login(username: credentials.username, password: credentials.password,
+                                                 initialDeviceName: "TEMA iPhone", deviceID: nil) {
+        case .success(let userSession):
+            _ = await userSession.clientProxy.setUserDisplayName(name)
+            actionsSubject.send(.temaSignedIn(userSession))
+        case .failure:
+            displayError()
+        }
+    }
     
     private func login(classicAppAccount: ClassicAppAccount? = nil) async {
         if let classicAppAccount {

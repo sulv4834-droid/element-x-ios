@@ -6,7 +6,7 @@ on:
     branches: [tema]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -18,8 +18,6 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
       - name: Pick the newest Xcode
         run: |
@@ -45,6 +43,7 @@ jobs:
           set -o pipefail
           SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']))")
           echo "Simulator: $SIM"
+          echo "$SIM" > sim.txt
           xcodebuild -project ElementX.xcodeproj -scheme ElementX \
             -destination "id=$SIM" \
             -skipPackagePluginValidation -skipMacroValidation \
@@ -57,6 +56,22 @@ jobs:
             tail -15 build.log | while IFS= read -r line; do echo "::error title=tail::${line//%/%25}"; done
             exit 1
           fi
+
+      - name: Screenshot of the first screen
+        run: |
+          SIM=$(cat sim.txt)
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/ElementX.app" -maxdepth 6 | head -1)
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl ui "$SIM" appearance dark || true
+          xcrun simctl install "$SIM" "$APP"
+          xcrun simctl launch "$SIM" kg.tema.app
+          sleep 40
+          mkdir -p shots && xcrun simctl io "$SIM" screenshot shots/start.png
+          git config user.name "TEMA build" && git config user.email "build@tema.local"
+          git checkout --orphan tema-screens && git rm -rfq --cached . && git add -f shots/start.png
+          git commit -qm "Screenshot of ${GITHUB_SHA::7}"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tema-screens
 
       - name: Keep the build log
         if: always()

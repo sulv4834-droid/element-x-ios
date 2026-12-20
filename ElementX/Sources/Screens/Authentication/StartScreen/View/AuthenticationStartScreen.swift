@@ -89,12 +89,12 @@ struct AuthenticationStartScreen: View {
                 
                 if !context.viewState.hideBrandChrome {
                     VStack(spacing: 8) {
-                        Text(L10n.screenOnboardingWelcomeTitle)
+                        Text("TEMA")
                             .font(.compound.headingLGBold)
                             .foregroundColor(.compound.textPrimary)
                             .multilineTextAlignment(.center)
                             .accessibilityAddTraits(.isHeader)
-                        Text(L10n.screenOnboardingWelcomeMessage(InfoPlistReader.main.productionAppName))
+                        Text("Конфиденциальный мессенджер")
                             .font(.compound.bodyLG)
                             .foregroundColor(.compound.textPrimary)
                             .multilineTextAlignment(.center)
@@ -113,6 +113,56 @@ struct AuthenticationStartScreen: View {
     
     /// The main action buttons.
     var buttons: some View {
+        VStack(spacing: 16) {
+            if context.viewState.mode == .welcome {
+                temaQuickStart
+            } else {
+                standardButtons
+            }
+            
+            if context.viewState.mode != .addAccount {
+                versionText
+                    .font(.compound.bodySM)
+                    .foregroundColor(.compound.textSecondary)
+                    .onTapGesture(count: 7) {
+                        context.send(viewAction: .reportProblem)
+                    }
+                    .accessibilityIdentifier(A11yIdentifiers.authenticationStartScreen.appVersion)
+                    .overlay(alignment: .trailing) {
+                        developerOptionsButton
+                            .scaledOffset(x: 32, y: -0.5, relativeTo: .compound.bodySM)
+                    }
+                    .padding(.top, 16)
+            }
+        }
+        .padding(.horizontal, verticalSizeClass == .compact ? 128 : 24)
+        .readableFrame()
+    }
+    
+    /// TEMA: just a name, then «Начать»; «У меня есть аккаунт» signs in with a login and password.
+    var temaQuickStart: some View {
+        VStack(spacing: 12) {
+            TextField("Ваше имя", text: $context.temaName)
+                .textContentType(.name)
+                .submitLabel(.go)
+                .onSubmit { context.send(viewAction: .temaStart) }
+                .padding(16)
+                .background(Color.compound.bgSubtleSecondary, in: RoundedRectangle(cornerRadius: 14))
+            
+            Button { context.send(viewAction: .temaStart) } label: {
+                Text("Начать")
+            }
+            .buttonStyle(.compound(.primary))
+            .disabled(context.temaName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            
+            Button { context.send(viewAction: .login) } label: {
+                Text("У меня есть аккаунт")
+            }
+            .buttonStyle(.compound(.tertiary))
+        }
+    }
+    
+    var standardButtons: some View {
         VStack(spacing: 16) {
             if context.viewState.showQRCodeLoginButton {
                 Button { context.send(viewAction: .loginWithQR) } label: {
@@ -134,24 +184,7 @@ struct AuthenticationStartScreen: View {
                 }
                 .buttonStyle(.compound(.tertiary))
             }
-            
-            if context.viewState.mode != .addAccount {
-                versionText
-                    .font(.compound.bodySM)
-                    .foregroundColor(.compound.textSecondary)
-                    .onTapGesture(count: 7) {
-                        context.send(viewAction: .reportProblem)
-                    }
-                    .accessibilityIdentifier(A11yIdentifiers.authenticationStartScreen.appVersion)
-                    .overlay(alignment: .trailing) {
-                        developerOptionsButton
-                            .scaledOffset(x: 32, y: -0.5, relativeTo: .compound.bodySM)
-                    }
-                    .padding(.top, 16)
-            }
         }
-        .padding(.horizontal, verticalSizeClass == .compact ? 128 : 24)
-        .readableFrame()
     }
     
     var versionText: Text {
