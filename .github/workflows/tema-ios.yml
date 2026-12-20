@@ -59,21 +59,23 @@ jobs:
 
       - name: Screenshot of the first screen
         run: |
+          n() { echo "::notice title=shot::$*"; }
           SIM=$(cat sim.txt)
-          APP=$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -path "*Build/Products/Debug-iphonesimulator/*.app" -type d | grep -v -i "test\|appex" | head -1)
-          echo "App: $APP"; ls "$(dirname "$APP")" | head -30
-          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"); echo "Bundle: $BUNDLE"
-          xcrun simctl boot "$SIM" || true
-          xcrun simctl bootstatus "$SIM" -b
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -path "*Build/Products/Debug-iphonesimulator/*.app" -type d | grep -v -i "test" | head -1)
+          n "app=$APP"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"); n "bundle=$BUNDLE"
+          xcrun simctl boot "$SIM" 2>&1 | tail -1 || true
+          xcrun simctl bootstatus "$SIM" -b > /dev/null 2>&1; n "booted $?"
           xcrun simctl ui "$SIM" appearance dark || true
-          xcrun simctl install "$SIM" "$APP"
-          xcrun simctl launch "$SIM" "$BUNDLE"
+          out=$(xcrun simctl install "$SIM" "$APP" 2>&1); n "install $? ${out//$'\n'/ }"
+          out=$(xcrun simctl launch "$SIM" "$BUNDLE" 2>&1); n "launch $? ${out//$'\n'/ }"
           sleep 40
-          mkdir -p shots && xcrun simctl io "$SIM" screenshot shots/start.png
+          mkdir -p shots
+          out=$(xcrun simctl io "$SIM" screenshot shots/start.png 2>&1); n "shot $? ${out//$'\n'/ }"
           git config user.name "TEMA build" && git config user.email "build@tema.local"
-          git checkout --orphan tema-screens && git rm -rfq --cached . && git add -f shots/start.png
+          git checkout -q --orphan tema-screens && git rm -rfq --cached . && git add -f shots/start.png
           git commit -qm "Screenshot of ${GITHUB_SHA::7}"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tema-screens
+          out=$(git push -fq origin tema-screens 2>&1); n "push $? ${out//$'\n'/ }"
 
       - name: Keep the build log
         if: always()
