@@ -87,6 +87,10 @@ struct TimelineItemMenuActionProvider {
             actions.append(pinnedEventIDs.contains(eventID) ? .unpin : .pin)
         }
         
+        if let eventID = item.id.eventID, timelineKind != .pinned {
+            actions.append(.temaHighlight(isOn: TemaHighlights.shared.contains(eventID)))
+        }
+        
         if item.isCopyable {
             actions.append(.copy)
             

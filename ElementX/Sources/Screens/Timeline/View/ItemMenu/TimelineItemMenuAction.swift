@@ -78,6 +78,8 @@ enum TimelineItemMenuAction: Identifiable, Hashable {
     case unpin
     case viewInRoomTimeline
     case downloadMedia
+    /// TEMA: turns the glow of a message on or off.
+    case temaHighlight(isOn: Bool)
     
     var id: Self {
         self
@@ -191,6 +193,8 @@ enum TimelineItemMenuAction: Identifiable, Hashable {
             Label(L10n.actionViewInTimeline, icon: \.visibilityOn)
         case .downloadMedia:
             Label(L10n.actionDownload, icon: \.downloadIos)
+        case .temaHighlight(let isOn):
+            Label(isOn ? "Убрать подсветку" : "Подсветить", icon: \.favourite)
         }
     }
 }

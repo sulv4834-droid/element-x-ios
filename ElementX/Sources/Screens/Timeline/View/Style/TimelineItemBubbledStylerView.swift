@@ -276,6 +276,9 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                               insets: timelineItem.bubbleInsets(hasContentScanningFailure: hasContentScanningFailure),
                               color: hasContentScanningFailure ? .compound.bgCriticalSubtle : timelineItem.bubbleBackgroundColor,
                               borderColor: hasContentScanningFailure ? .compound.borderCriticalSubtle : nil)
+            // TEMA: a highlighted message glows.
+            .shadow(color: TemaHighlights.shared.contains(timelineItem.id.eventID) ? TemaHighlights.glowColor.opacity(0.85) : .clear, radius: 10)
+            .shadow(color: TemaHighlights.shared.contains(timelineItem.id.eventID) ? TemaHighlights.glowColor.opacity(0.5) : .clear, radius: 22)
     }
     
     var contentWithReply: some View {
