@@ -23,8 +23,7 @@ struct RedactConfirmationView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     header
-                    TextField(L10n.screenRoomConfirmRemovalReasonPlaceholder, text: $reason)
-                        .textFieldStyle(.compound(labelText: L10n.screenRoomConfirmRemovalReasonLabel))
+                    // TEMA: no reason to type, just «Удалить» and «Отмена».
                     buttons
                 }
                 .padding(.horizontal, 24)

@@ -34,6 +34,8 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .msgLike(let messageLikeContent):
             switch messageLikeContent.kind {
             case .message(let messageContent):
+                // TEMA: gone, hidden and private messages stay out of the timeline.
+                if TemaMarks.isHidden(messageContent, isOutgoing: isOutgoing) { return nil }
                 return buildMessageTimelineItem(eventItemProxy, messageLikeContent, messageContent, isOutgoing)
             case .sticker(let body, let imageInfo, let mediaSource):
                 return buildStickerTimelineItem(eventItemProxy, messageLikeContent, body, imageInfo, mediaSource, isOutgoing)
