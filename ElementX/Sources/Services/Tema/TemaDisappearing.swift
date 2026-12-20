@@ -45,9 +45,11 @@ enum TemaDisappearing {
     }
 
     /// The HTML to send: the message, its expiry when the chat's messages disappear, and the setting.
-    static func html(for message: String, html: String?, setting: Setting?) -> String? {
-        guard let setting else { return html }
+    static func html(for message: String, html: String?, setting: Setting?, hidden: Bool = false) -> String? {
+        guard setting != nil || hidden else { return html }
         var result = html ?? escape(message).replacingOccurrences(of: "\n", with: "<br>")
+        if hidden { result += TemaMarks.mark("hidden", "1") }
+        guard let setting else { return result }
         if setting.seconds > 0 {
             result += TemaMarks.mark("expires", "\(Int64(Date().timeIntervalSince1970 * 1000) + setting.seconds * 1000)")
         }
@@ -82,5 +84,52 @@ struct TemaDisappearingRow: View {
 
     static func label(_ seconds: Int64) -> String {
         seconds < 3600 ? "\(seconds / 60) мин" : "\(seconds / 3600) ч"
+    }
+}
+
+/// TEMA: the time a disappearing message has left, ticking each second: «4:59», «2:59:59», «23ч».
+struct TemaCountdownBadge: View {
+    let expiresAt: Double
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let left = max(0, expiresAt / 1000 - context.date.timeIntervalSince1970)
+            Text("⏱ " + Self.text(left))
+                .font(.compound.bodyXSSemibold)
+                .monospacedDigit()
+                .foregroundStyle(Color(red: 1, green: 0.42, blue: 0.42))
+        }
+    }
+
+    static func text(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds.rounded(.up))
+        let hours = total / 3600, minutes = total % 3600 / 60, secs = total % 60
+        if hours >= 10 { return "\(hours)ч" }
+        return hours > 0 ? String(format: "%d:%02d:%02d", hours, minutes, secs) : String(format: "%d:%02d", minutes, secs)
+    }
+}
+
+/// TEMA: hidden-message mode — messages sent while it is on are seen only by their sender («Не видно собеседнику»).
+enum TemaHiddenMode {
+    static func isOn(roomID: String) -> Bool { UserDefaults.standard.bool(forKey: "tema_hidden_\(roomID)") }
+    static func set(_ isOn: Bool, roomID: String) { UserDefaults.standard.set(isOn, forKey: "tema_hidden_\(roomID)") }
+    /// The yellow of hidden messages and of the mode's bar.
+    static let color = Color(red: 0.98, green: 0.78, blue: 0.2)
+}
+
+/// TEMA: the hidden-message mode switch, a row of the chat's details.
+struct TemaHiddenModeRow: View {
+    let roomID: String
+    @State private var isOn: Bool
+
+    init(roomID: String) {
+        self.roomID = roomID
+        _isOn = State(initialValue: TemaHiddenMode.isOn(roomID: roomID))
+    }
+
+    var body: some View {
+        ListRow(label: .default(title: "Не видно собеседнику", icon: \.visibilityOff),
+                kind: .toggle($isOn))
+            .onChange(of: isOn) { _, newValue in TemaHiddenMode.set(newValue, roomID: roomID) }
     }
 }

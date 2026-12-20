@@ -828,7 +828,8 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         
         // TEMA: the chat's disappearing setting travels with the message.
         let temaHTML = TemaDisappearing.html(for: message, html: html,
-                                             setting: TemaDisappearing.currentSetting(roomID: roomProxy.id, items: timelineController.timelineItems))
+                                             setting: TemaDisappearing.currentSetting(roomID: roomProxy.id, items: timelineController.timelineItems),
+                                             hidden: TemaHiddenMode.isOn(roomID: roomProxy.id))
         
         switch mode {
         case .reply(let eventID, _, _):

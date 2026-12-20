@@ -27,11 +27,53 @@ struct TimelineItemStatusView: View {
         if context.viewState.timelineKind == .pinned {
             // Do not display any status when is a pinned events timeline
             EmptyView()
-        } else if context.viewState.showReadReceipts, !timelineItem.properties.orderedReadReceipts.isEmpty {
-            readReceipts
+        } else if timelineItem.isOutgoing {
+            temaTicks
         } else {
-            deliveryStatusBadge
+            EmptyView()
         }
+    }
+    
+    /// TEMA: ✓ sent, ✓✓ read by the other side, as on Android.
+    @ViewBuilder
+    private var temaTicks: some View {
+        switch adjustedDeliveryStatus {
+        case .sending:
+            TimelineDeliveryStatusView(deliveryStatus: .sending)
+        case .sendingFailed:
+            EmptyView()
+        case .sent, .none:
+            let isRead = isReadByOthers
+            Text(isRead ? "✓✓" : "✓")
+                .font(.compound.bodyXSSemibold)
+                .foregroundStyle(isRead ? Color.accentColor : .compound.textSecondary)
+                .accessibilityLabel(isRead ? "Прочитано" : "Отправлено")
+        }
+    }
+    
+    /// Read when this message or any later one carries someone's read receipt.
+    private var isReadByOthers: Bool {
+        let states = context.viewState.timelineState.itemsDictionary
+        guard let index = states.index(forKey: timelineItem.id.uniqueID) else { return false }
+        return states.values[index...].contains { Self.hasReceipts($0.type) }
+    }
+    
+    private static func hasReceipts(_ type: RoomTimelineItemType) -> Bool {
+        let item: EventBasedTimelineItemProtocol? = switch type {
+        case .text(let item): item
+        case .image(let item): item
+        case .video(let item): item
+        case .audio(let item): item
+        case .voice(let item): item
+        case .file(let item): item
+        case .sticker(let item): item
+        case .emote(let item): item
+        case .notice(let item): item
+        case .location(let item): item
+        case .poll(let item): item
+        default: nil
+        }
+        return item?.properties.orderedReadReceipts.isEmpty == false
     }
     
     @ViewBuilder

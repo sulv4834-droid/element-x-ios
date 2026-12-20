@@ -274,11 +274,31 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                                   context: context)
             .bubbleBackground(isOutgoing: timelineItem.isOutgoing,
                               insets: timelineItem.bubbleInsets(hasContentScanningFailure: hasContentScanningFailure),
-                              color: hasContentScanningFailure ? .compound.bgCriticalSubtle : timelineItem.bubbleBackgroundColor,
+                              color: hasContentScanningFailure ? .compound.bgCriticalSubtle : (temaIsHidden ? TemaHiddenMode.color.opacity(0.35) : timelineItem.bubbleBackgroundColor),
                               borderColor: hasContentScanningFailure ? .compound.borderCriticalSubtle : nil)
             // TEMA: a highlighted message glows.
             .shadow(color: TemaHighlights.shared.contains(timelineItem.id.eventID) ? TemaHighlights.glowColor.opacity(0.85) : .clear, radius: 10)
             .shadow(color: TemaHighlights.shared.contains(timelineItem.id.eventID) ? TemaHighlights.glowColor.opacity(0.5) : .clear, radius: 22)
+            // TEMA: a disappearing message shows the time it has left beside it.
+            .overlay(alignment: timelineItem.isOutgoing ? .bottomLeading : .bottomTrailing) {
+                if let expiresAt = temaExpiresAt {
+                    TemaCountdownBadge(expiresAt: expiresAt)
+                        .fixedSize()
+                        .alignmentGuide(timelineItem.isOutgoing ? .leading : .trailing) { dimensions in
+                            timelineItem.isOutgoing ? dimensions.width + 6 : -6
+                        }
+                }
+            }
+    }
+    
+    private var temaIsHidden: Bool {
+        guard let text = timelineItem as? TextRoomTimelineItem else { return false }
+        return TemaMarks.read(text.content.formattedBodyHTMLString, "hidden") != nil
+    }
+    
+    private var temaExpiresAt: Double? {
+        guard let text = timelineItem as? TextRoomTimelineItem else { return nil }
+        return TemaMarks.read(text.content.formattedBodyHTMLString, "expires").flatMap(Double.init)
     }
     
     var contentWithReply: some View {

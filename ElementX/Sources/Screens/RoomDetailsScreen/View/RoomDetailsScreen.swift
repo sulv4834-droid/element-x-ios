@@ -230,6 +230,7 @@ struct RoomDetailsScreen: View {
                 }
             
             TemaDisappearingRow(roomID: context.viewState.details.id)
+            TemaHiddenModeRow(roomID: context.viewState.details.id)
             
             if context.viewState.canSeeSecurityAndPrivacy {
                 ListRow(label: .default(title: L10n.screenRoomDetailsSecurityAndPrivacyTitle, icon: \.lock),
