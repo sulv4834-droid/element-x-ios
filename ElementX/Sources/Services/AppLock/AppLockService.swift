@@ -121,6 +121,13 @@ class AppLockService: AppLockServiceProtocol {
     }
     
     func unlock(with pinCode: String) -> Bool {
+        // TEMA: the decoy PIN opens the app too, but the hidden chats then cannot be shown until a real unlock.
+        if pinCode != keychainController.pinCode(), TemaHiddenChats.shared.isDecoyPIN(pinCode) {
+            TemaHiddenChats.shared.setDecoyMode(true)
+            completeUnlock()
+            return true
+        }
+        TemaHiddenChats.shared.setDecoyMode(false)
         guard pinCode == keychainController.pinCode() else {
             MXLog.warning("Wrong PIN entered.")
             appSettings.appLockNumberOfPINAttempts += 1

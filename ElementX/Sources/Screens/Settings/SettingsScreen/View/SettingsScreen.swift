@@ -214,6 +214,10 @@ struct SettingsScreen: View {
             
             TemaHiddenChatsCodeRow()
             
+            if TemaHiddenChats.shared.hasCode {
+                TemaDecoyPINRow()
+            }
+            
             ListRow(label: .default(title: L10n.commonLocationSharing,
                                     icon: \.locationPin),
                     kind: .navigationLink {

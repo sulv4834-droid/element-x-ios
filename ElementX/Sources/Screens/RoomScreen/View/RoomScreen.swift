@@ -27,6 +27,8 @@ struct RoomScreen: View {
     @State private var markAsReadSource: MarkAsReadSource?
     @State private var temaTasks = TemaTasks.shared
     @State private var temaScheduled = TemaScheduled.shared
+    @State private var temaRoomPins = TemaRoomPins.shared
+    @State private var isTemaUnlocked = false
     
     private var isMessageSelectionActive: Bool {
         timelineContext.viewState.messageSelection.isActive
@@ -162,6 +164,12 @@ struct RoomScreen: View {
             .toolbar { toolbar }
             .toolbarBackground(.visible, for: .navigationBar) // Fix the toolbar's background.
             .overlay { loadingIndicator }
+            // TEMA: a chat locked with a PIN stays covered until it is typed.
+            .overlay {
+                if temaRoomPins.isLocked(timelineContext.viewState.roomID), !isTemaUnlocked {
+                    TemaRoomPinGate(roomID: timelineContext.viewState.roomID) { isTemaUnlocked = true }
+                }
+            }
             .alert(item: $context.alertInfo)
             .timelineMediaPreview(viewModel: $context.mediaPreviewViewModel)
             .onChange(of: pillSourceButtonIsVisible) { _, isVisible in

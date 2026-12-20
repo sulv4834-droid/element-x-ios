@@ -304,7 +304,7 @@ extension HomeScreenRoom {
                   isHighlighted: isHighlighted,
                   isFavourite: summary.isFavourite,
                   timestamp: summary.lastMessageDate?.formattedMinimal(),
-                  lastMessage: summary.lastMessage,
+                  lastMessage: TemaRoomPins.isLocked(summary.id) ? AttributedString("🔒") : summary.lastMessage,
                   lastMessageState: summary.homeScreenLastMessageState,
                   avatar: summary.avatar,
                   statusEmoji: summary.statusEmoji,

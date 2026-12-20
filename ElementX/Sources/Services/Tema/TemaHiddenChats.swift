@@ -18,6 +18,9 @@ import SwiftUI
     private(set) var hiddenIDs: Set<String>
     private(set) var hasCode: Bool
     private(set) var isRevealed = false
+    private(set) var hasDecoyPIN = UserDefaults.standard.string(forKey: "tema_decoy_pin") != nil
+    /// Unlocked with the decoy PIN: the hidden chats stay hidden whatever is typed.
+    @ObservationIgnored private var isDecoyMode = false
     @ObservationIgnored private var observer: NSObjectProtocol?
 
     private init() {
@@ -54,11 +57,27 @@ import SwiftUI
     /// Reveals the hidden chats if the search text is the secret code.
     @discardableResult
     func tryReveal(_ query: String) -> Bool {
-        guard !isRevealed, let stored = UserDefaults.standard.string(forKey: "tema_hidden_code"),
+        guard !isRevealed, !isDecoyMode, let stored = UserDefaults.standard.string(forKey: "tema_hidden_code"),
               Self.hash(query.trimmingCharacters(in: .whitespacesAndNewlines)) == stored else { return false }
         isRevealed = true
         changed()
         return true
+    }
+
+    func isDecoyPIN(_ pin: String) -> Bool {
+        guard let stored = UserDefaults.standard.string(forKey: "tema_decoy_pin") else { return false }
+        return Self.hash("decoy:" + pin) == stored
+    }
+
+    func setDecoyPIN(_ pin: String?) {
+        let digits = pin?.filter(\.isNumber) ?? ""
+        UserDefaults.standard.set(digits.count == 4 ? Self.hash("decoy:" + digits) : nil, forKey: "tema_decoy_pin")
+        hasDecoyPIN = digits.count == 4
+    }
+
+    func setDecoyMode(_ enabled: Bool) {
+        isDecoyMode = enabled
+        if enabled { conceal() }
     }
 
     func conceal() {
@@ -117,6 +136,34 @@ struct TemaHiddenChatsCodeRow: View {
                 Button("Отмена", role: .cancel) { code = "" }
             } message: {
                 Text("Скрытые чаты не видны в списке. Чтобы показать их, наберите этот код в поиске чатов — они пропадут снова, когда TEMA уйдёт в фон.")
+            }
+    }
+}
+
+/// TEMA: the decoy PIN, in the settings: it unlocks TEMA, but the hidden chats then stay hidden.
+struct TemaDecoyPINRow: View {
+    @State private var store = TemaHiddenChats.shared
+    @State private var isEditing = false
+    @State private var pin = ""
+
+    var body: some View {
+        ListRow(label: .default(title: "Ложный PIN",
+                                description: store.hasDecoyPIN ? "Задан" : "Открывает TEMA без скрытых чатов",
+                                icon: \.lock),
+                kind: .button { isEditing = true })
+            .alert("Ложный PIN", isPresented: $isEditing) {
+                SecureField("4 цифры", text: $pin)
+                    .keyboardType(.numberPad)
+                Button("Сохранить") {
+                    store.setDecoyPIN(pin)
+                    pin = ""
+                }
+                if store.hasDecoyPIN {
+                    Button("Убрать", role: .destructive) { store.setDecoyPIN(nil) }
+                }
+                Button("Отмена", role: .cancel) { pin = "" }
+            } message: {
+                Text("Если ввести его на экране блокировки вместо настоящего PIN, TEMA откроется, а скрытые чаты нельзя будет показать даже кодом. Работает, когда включена блокировка PIN-кодом.")
             }
     }
 }
