@@ -148,6 +148,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         let tasksStackCoordinator = NavigationStackCoordinator()
         tasksStackCoordinator.setRootCoordinator(TemaPlannerCoordinator(userID: flowParameters.userSession.clientProxy.userID))
         TemaTasks.shared.attach(flowParameters.userSession.clientProxy)
+        TemaScheduled.shared.attach(flowParameters.userSession.clientProxy)
         tasksTabDetails = .init(tag: HomeTab.tasks,
                                 title: "Задачи",
                                 icon: \.checkCircle,

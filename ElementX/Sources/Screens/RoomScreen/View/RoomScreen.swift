@@ -26,6 +26,7 @@ struct RoomScreen: View {
     /// Set when the user long-presses one of the scroll buttons; the pill anchors to that button.
     @State private var markAsReadSource: MarkAsReadSource?
     @State private var temaTasks = TemaTasks.shared
+    @State private var temaScheduled = TemaScheduled.shared
     
     private var isMessageSelectionActive: Bool {
         timelineContext.viewState.messageSelection.isActive
@@ -99,13 +100,21 @@ struct RoomScreen: View {
             ], footer: dateBadge)
             // TEMA: the chat's pinned tasks under the header.
             .safeAreaInset(edge: .top, spacing: 0) {
-                if timelineContext.viewState.isDM, !isMessageSelectionActive {
-                    TemaChatTasksBar(roomID: timelineContext.viewState.roomID, editing: $temaTasks.editing)
-                        .background(Color.compound.bgCanvasDefault)
+                if !isMessageSelectionActive {
+                    VStack(spacing: 0) {
+                        TemaScheduledStrip(roomID: timelineContext.viewState.roomID)
+                        if timelineContext.viewState.isDM {
+                            TemaChatTasksBar(roomID: timelineContext.viewState.roomID, editing: $temaTasks.editing)
+                        }
+                    }
+                    .background(Color.compound.bgCanvasDefault)
                 }
             }
             .sheet(item: $temaTasks.editing) { editing in
                 TemaTaskSheet(editing: editing)
+            }
+            .sheet(item: $temaScheduled.editing) { editing in
+                TemaScheduledSheet(editing: editing)
             }
             .safeAreaInset(edge: .top) {
                 // When VoiceOver is enabled the scroll gestures don't trigger, so the banner never

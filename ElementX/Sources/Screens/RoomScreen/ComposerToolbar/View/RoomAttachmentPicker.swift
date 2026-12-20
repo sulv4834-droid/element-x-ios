@@ -42,6 +42,18 @@ struct RoomAttachmentPicker: View {
             }
             
             Button {
+                TemaScheduled.shared.editing = .init(roomID: context.viewState.temaRoomID, isReminder: true, item: nil)
+            } label: {
+                Label("Напоминание", icon: \.notifications)
+            }
+            
+            Button {
+                TemaScheduled.shared.editing = .init(roomID: context.viewState.temaRoomID, isReminder: false, item: nil)
+            } label: {
+                Label("Отложенное сообщение", icon: \.time)
+            }
+            
+            Button {
                 isShowingTemaQuickReplies = true
             } label: {
                 Label("Быстрые ответы", icon: \.chat)
