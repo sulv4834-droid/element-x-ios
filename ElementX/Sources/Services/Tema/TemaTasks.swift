@@ -255,7 +255,8 @@ nonisolated enum TemaTaskReminders {
     static func schedule(_ tasks: [TemaTask]) {
         let center = UNUserNotificationCenter.current()
         let wanted: [(String, String, Date)] = tasks.compactMap { task in
-            guard !task.done, task.time != nil, let at = task.remindAt ?? task.dueAt, at > .now else { return nil }
+            // A reminder whose lead has already passed still comes at the task's time.
+            guard !task.done, task.time != nil, let at = [task.remindAt, task.dueAt].compactMap(\.self).first(where: { $0 > .now }) else { return nil }
             return (prefix + task.id, task.title, at)
         }
         center.getPendingNotificationRequests { pending in

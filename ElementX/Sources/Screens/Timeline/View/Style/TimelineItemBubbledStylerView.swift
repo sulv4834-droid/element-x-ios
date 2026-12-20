@@ -327,10 +327,23 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                     .hidden()
             }
             
+            if let forwardedFrom = temaForwardedFrom {
+                Text("↪ Переслано от \(forwardedFrom)")
+                    .font(.compound.bodyXSSemibold)
+                    .foregroundStyle(Color.accentColor)
+                    .lineLimit(1)
+                    .timelineBubbleLayoutSize(.natural)
+            }
+            
             content()
                 .timelineBubbleLayoutSize(.natural)
                 .cornerRadius(timelineItem.contentCornerRadius)
         }
+    }
+    
+    private var temaForwardedFrom: String? {
+        guard let text = timelineItem as? TextRoomTimelineItem else { return nil }
+        return TemaMarks.read(text.content.formattedBodyHTMLString, "fwd")
     }
     
     private func toggleSelection() {

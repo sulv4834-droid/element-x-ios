@@ -1197,6 +1197,10 @@ extension TimelineViewModel {
         for itemID in itemIDs {
             guard let content = await timelineController.messageEventContent(for: itemID) else { continue }
             ids.append(itemID)
+            if let forwarded = temaForwardedContent(for: itemID) {
+                contents.append(forwarded)
+                continue
+            }
             contents.append(content)
         }
         
@@ -1455,5 +1459,25 @@ extension TimelineViewModel {
                 try? await Task.sleep(for: .seconds(15))
             }
         }
+    }
+}
+
+// MARK: - TEMA forwarding
+
+extension TimelineViewModel {
+    /// A forwarded text carries an invisible «forwarded from <name>» mark, so TEMA shows «↪ Переслано от …», as on Android.
+    /// A message forwarded again keeps its first author; the copy drops the original's other marks.
+    func temaForwardedContent(for itemID: TimelineItemIdentifier) -> RoomMessageEventContentWithoutRelation? {
+        guard let item = timelineController.timelineItems.first(where: { $0.id == itemID }) as? TextRoomTimelineItem else { return nil }
+        let body = item.content.body
+        let original = item.content.formattedBodyHTMLString
+            ?? body.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\n", with: "<br>")
+        let html = original.replacingOccurrences(of: #"<span[^>]*(?:data-tema-|"tema:)(?!fwd)[^>]*>\s*</span>"#, with: "", options: .regularExpression)
+        if TemaMarks.read(html, "fwd") != nil {
+            return messageEventContentFromHtml(body: body, htmlBody: html)
+        }
+        let name = (item.sender.displayName ?? item.sender.id).filter { !"\"&<>".contains($0) }
+        return messageEventContentFromHtml(body: body, htmlBody: html + TemaMarks.mark("fwd", name))
     }
 }
