@@ -49,6 +49,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
     private var paginateBackwardsTask: Task<Void, Never>?
     private var paginateForwardsTask: Task<Void, Never>?
     @CancellableTask private var particleEffectTask: Task<Void, Never>?
+    @CancellableTask private var temaExpiryTask: Task<Void, Never>?
     
     private let reactionEffectsStartDate = Date()
     private var playedReactionEffects: Set<ReactionSender> = []
@@ -123,6 +124,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         
         setupSubscriptions()
         setupDirectRoomSubscriptionsIfNeeded()
+        startTemaExpiry()
         
         state.audioPlayerStateProvider = { [weak self] itemID -> AudioPlayerState? in
             guard let self else {
@@ -464,6 +466,27 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             state.canCurrentUserPin = powerLevels.canOwnUserPinOrUnpin()
             state.canCurrentUserKick = powerLevels.canOwnUserKick()
             state.canCurrentUserBan = powerLevels.canOwnUserBan()
+        }
+    }
+    
+    /// TEMA: this phone deletes its own disappearing messages for everyone once their time is up.
+    private func startTemaExpiry() {
+        temaExpiryTask = Task { [weak self] in
+            var deleted = Set<String>()
+            while !Task.isCancelled {
+                guard let self else { return }
+                let now = Date().timeIntervalSince1970 * 1000
+                for item in timelineController.timelineItems {
+                    guard let text = item as? TextRoomTimelineItem, text.isOutgoing,
+                          let expiresAt = TemaMarks.read(text.content.formattedBodyHTMLString, "expires").flatMap(Double.init),
+                          expiresAt <= now,
+                          case let .event(uniqueID, eventOrTransactionID) = text.id,
+                          !deleted.contains(uniqueID.value) else { continue }
+                    deleted.insert(uniqueID.value)
+                    await timelineController.redact(eventOrTransactionID, reason: nil)
+                }
+                try? await Task.sleep(for: .seconds(15))
+            }
         }
     }
     

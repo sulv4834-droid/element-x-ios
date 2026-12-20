@@ -41,7 +41,7 @@ enum TemaMarks {
         read(html(of: content), "expires").flatMap(Double.init)
     }
 
-    /// Messages a TEMA app never shows: gone disappearing messages, the old timer announcements, hidden-mode messages and
+    /// Messages a TEMA app never shows: gone disappearing messages of others, the old timer announcements, hidden-mode messages and
     /// «only me» reminders of the other person, and the «ВЫПОЛНИТЕ ЗАДАЧУ» note to its own sender.
     nonisolated static func isHidden(_ content: MessageContent, isOutgoing: Bool) -> Bool {
         if case .text(let text) = content.msgType {
@@ -49,7 +49,8 @@ enum TemaMarks {
             if body.hasPrefix("⏱ Исчезающие сообщения в") || body.hasPrefix("⏱ Disappearing messages are o") { return true }
         }
         let html = html(of: content)
-        if let expiresAt = read(html, "expires").flatMap(Double.init), expiresAt <= Date().timeIntervalSince1970 * 1000 { return true }
+        // Own gone messages stay until this phone has deleted them for everyone.
+        if !isOutgoing, let expiresAt = read(html, "expires").flatMap(Double.init), expiresAt <= Date().timeIntervalSince1970 * 1000 { return true }
         if read(html, "timer") != nil { return true }
         if isOutgoing, read(html, "tasknote") != nil { return true }
         return !isOutgoing && (read(html, "reminder") == "me" || read(html, "hidden") != nil)
