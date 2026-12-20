@@ -824,10 +824,14 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             fatalError("This message should never be empty")
         }
         
+        // TEMA: the chat's disappearing setting travels with the message.
+        let temaHTML = TemaDisappearing.html(for: message, html: html,
+                                             setting: TemaDisappearing.currentSetting(roomID: roomProxy.id, items: timelineController.timelineItems))
+        
         switch mode {
         case .reply(let eventID, _, _):
             await timelineController.sendMessage(message,
-                                                 html: html,
+                                                 html: temaHTML,
                                                  inReplyToEventID: eventID,
                                                  intentionalMentions: intentionalMentions)
         case .edit(let originalEventOrTransactionID, .default):
@@ -847,7 +851,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
                 await handleJoinCommand(message: message)
             case .none:
                 await timelineController.sendMessage(message,
-                                                     html: html,
+                                                     html: temaHTML,
                                                      inReplyToEventID: nil,
                                                      intentionalMentions: intentionalMentions)
             }
