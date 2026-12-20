@@ -186,6 +186,11 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         
         setupRoomListSubscriptions()
         
+        NotificationCenter.default.publisher(for: TemaHiddenChats.changedNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateRooms() }
+            .store(in: &cancellables)
+        
         updateRooms()
         
         if let roomSummaryProvider {
@@ -332,6 +337,10 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         if state.shouldHideRoomList {
             roomSummaryProvider?.setFilter(.excludeAll)
         } else if state.bindings.isSearchFieldFocused {
+            // TEMA: the secret code typed in the search reveals the hidden chats.
+            if TemaHiddenChats.shared.tryReveal(state.bindings.searchQuery) {
+                state.bindings.searchQuery = ""
+            }
             roomSummaryProvider?.setFilter(.search(query: state.bindings.searchQuery))
         } else if let spaceFilter = spaceFilterSubject.value {
             roomSummaryProvider?.setFilter(.rooms(roomsIDs: spaceFilter.descendants,
@@ -421,7 +430,8 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         var rooms = [HomeScreenRoom]()
         let seenInvites = userSettings.account.seenInvites
         
-        for summary in roomSummaryProvider.roomListPublisher.value {
+        let hiddenIDs = TemaHiddenChats.shared.idsToHide
+        for summary in roomSummaryProvider.roomListPublisher.value where !hiddenIDs.contains(summary.id) {
             let room = HomeScreenRoom(summary: summary,
                                       showAllActivity: userSettings.account.showAllRoomListActivity,
                                       seenInvites: seenInvites)

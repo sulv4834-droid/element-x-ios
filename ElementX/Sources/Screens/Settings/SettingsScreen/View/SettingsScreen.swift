@@ -212,6 +212,8 @@ struct SettingsScreen: View {
                     })
                     .accessibilityIdentifier(A11yIdentifiers.settingsScreen.screenLock)
             
+            TemaHiddenChatsCodeRow()
+            
             ListRow(label: .default(title: L10n.commonLocationSharing,
                                     icon: \.locationPin),
                     kind: .navigationLink {
