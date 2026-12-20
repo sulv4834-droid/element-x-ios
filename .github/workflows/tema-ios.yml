@@ -35,7 +35,10 @@ jobs:
           brew install xcodegen swiftlint swiftformat sourcery swiftgen pkl
 
       - name: Generate the project
-        run: xcodegen
+        run: |
+          # GitHub's runners have Xcode 26, which cannot open the new xcproj format.
+          if ! xcodebuild -version | grep -q "Xcode 27"; then sed -i '' '/projectFileFormat: xcproj/d' project.yml; fi
+          xcodegen
 
       - name: Build
         run: |
