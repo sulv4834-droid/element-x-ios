@@ -41,7 +41,10 @@ struct AuthenticationStartLogo: View {
                                                           hideBrandChrome: hideBrandChrome,
                                                           isOnGradient: isOnGradient))
         } else {
+            // TEMA: the logo is a bitmap, so give it the size of the original 110pt vector.
             appLogoImage
+                .resizable()
+                .frame(width: 110, height: 110)
                 .modifier(AuthenticationBrandLogoModifier(scale: 1,
                                                           hideBrandChrome: hideBrandChrome,
                                                           isOnGradient: isOnGradient))
