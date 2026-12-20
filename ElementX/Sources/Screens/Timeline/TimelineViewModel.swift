@@ -469,27 +469,6 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         }
     }
     
-    /// TEMA: this phone deletes its own disappearing messages for everyone once their time is up.
-    private func startTemaExpiry() {
-        temaExpiryTask = Task { [weak self] in
-            var deleted = Set<String>()
-            while !Task.isCancelled {
-                guard let self else { return }
-                let now = Date().timeIntervalSince1970 * 1000
-                for item in timelineController.timelineItems {
-                    guard let text = item as? TextRoomTimelineItem, text.isOutgoing,
-                          let expiresAt = TemaMarks.read(text.content.formattedBodyHTMLString, "expires").flatMap(Double.init),
-                          expiresAt <= now,
-                          case let .event(uniqueID, eventOrTransactionID) = text.id,
-                          !deleted.contains(uniqueID.value) else { continue }
-                    deleted.insert(uniqueID.value)
-                    await timelineController.redact(eventOrTransactionID, reason: nil)
-                }
-                try? await Task.sleep(for: .seconds(15))
-            }
-        }
-    }
-    
     private func setupSubscriptions() {
         timelineController.callbacks
             .receive(on: DispatchQueue.main)
@@ -1450,5 +1429,30 @@ private extension LinkPreviewMode {
             nil
         }
         self.init(isRoomEncrypted: isRoomEncrypted, userSettings: userSettings)
+    }
+}
+
+// MARK: - TEMA
+
+extension TimelineViewModel {
+    /// TEMA: this phone deletes its own disappearing messages for everyone once their time is up.
+    func startTemaExpiry() {
+        temaExpiryTask = Task { [weak self] in
+            var deleted = Set<String>()
+            while !Task.isCancelled {
+                guard let self else { return }
+                let now = Date().timeIntervalSince1970 * 1000
+                for item in timelineController.timelineItems {
+                    guard let text = item as? TextRoomTimelineItem, text.isOutgoing,
+                          let expiresAt = TemaMarks.read(text.content.formattedBodyHTMLString, "expires").flatMap(Double.init),
+                          expiresAt <= now,
+                          case let .event(uniqueID, eventOrTransactionID) = text.id,
+                          !deleted.contains(uniqueID.value) else { continue }
+                    deleted.insert(uniqueID.value)
+                    await timelineController.redact(eventOrTransactionID, reason: nil)
+                }
+                try? await Task.sleep(for: .seconds(15))
+            }
+        }
     }
 }
