@@ -12,6 +12,8 @@ import SwiftUI
 
 struct SettingsScreen: View {
     @Bindable var context: SettingsScreenViewModel.Context
+    @State private var isHelpExpanded = false
+    @State private var temaSwipes: [Date] = []
     
     var body: some View {
         Form {
@@ -23,11 +25,24 @@ struct SettingsScreen: View {
             
             accountSettingsSection
             
-            signOutSection
-            
             appSettingsSection
+            
+            helpSection
+            
+            signOutSection
         }
         .compoundList()
+        // TEMA: five swipes down in a row turn on «Для разработчиков», as on Android.
+        .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { value in
+            guard value.translation.height > 60, abs(value.translation.width) < value.translation.height else { return }
+            let now = Date()
+            temaSwipes = temaSwipes.filter { now.timeIntervalSince($0) < 5 } + [now]
+            if temaSwipes.count >= 5, !context.viewState.showDeveloperOptions {
+                temaSwipes = []
+                context.send(viewAction: .enableDeveloperOptions)
+                isHelpExpanded = true
+            }
+        })
         .navigationTitle(L10n.commonSettings)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(context.viewState.navigationBarVisibility, for: .navigationBar)
@@ -133,20 +148,6 @@ struct SettingsScreen: View {
                 EmptyView()
             }
             
-            ListRow(label: .default(title: L10n.commonModerationAndSafety,
-                                    icon: \.admin),
-                    kind: .navigationLink {
-                        context.send(viewAction: .moderationAndSafety)
-                    })
-            
-            if context.viewState.isBugReportServiceEnabled {
-                ListRow(label: .default(title: L10n.commonReportAProblem,
-                                        icon: \.chatProblem),
-                        kind: .navigationLink {
-                            context.send(viewAction: .reportBug)
-                        })
-                        .accessibilityIdentifier(A11yIdentifiers.settingsScreen.reportBug)
-            }
         } header: {
             Text(L10n.commonAccountSettings)
                 .compoundListSectionHeader()
@@ -200,41 +201,77 @@ struct SettingsScreen: View {
                         context.send(viewAction: .locationSharing)
                     })
             
-            if context.viewState.showAnalyticsSettings {
-                ListRow(label: .default(title: L10n.commonAnalytics,
-                                        icon: \.chart),
-                        kind: .navigationLink {
-                            context.send(viewAction: .analytics)
-                        })
-                        .accessibilityIdentifier(A11yIdentifiers.settingsScreen.analytics)
-            }
-            
-            ListRow(label: .default(title: L10n.screenAdvancedSettingsLabs,
-                                    icon: \.labs),
-                    kind: .navigationLink {
-                        context.send(viewAction: .labs)
-                    })
-            
-            ListRow(label: .default(title: L10n.commonAbout,
-                                    icon: \.info),
-                    kind: .navigationLink {
-                        context.send(viewAction: .about)
-                    })
-                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.about)
-            
-            if context.viewState.showDeveloperOptions {
-                ListRow(label: .default(title: L10n.commonDeveloperOptions,
-                                        icon: \.code),
-                        kind: .navigationLink {
-                            context.send(viewAction: .developerOptions)
-                        })
-                        .accessibilityIdentifier(A11yIdentifiers.settingsScreen.developerOptions)
-            }
         } header: {
             Text(L10n.commonAppSettings)
                 .compoundListSectionHeader()
         } footer: {
             versionSection
+        }
+    }
+    
+    /// TEMA: «Помощь» opens on a tap, as on Android.
+    private var helpSection: some View {
+        Section {
+            Button {
+                withAnimation { isHelpExpanded.toggle() }
+            } label: {
+                HStack {
+                    Text("Помощь")
+                        .font(.compound.bodyLGSemibold)
+                        .foregroundStyle(.compound.textPrimary)
+                    Spacer()
+                    CompoundIcon(isHelpExpanded ? \.chevronUp : \.chevronDown)
+                        .foregroundStyle(.compound.iconSecondary)
+                }
+            }
+            
+            if isHelpExpanded {
+                ListRow(label: .default(title: L10n.commonModerationAndSafety,
+                                        icon: \.admin),
+                        kind: .navigationLink {
+                            context.send(viewAction: .moderationAndSafety)
+                        })
+                
+                if context.viewState.isBugReportServiceEnabled {
+                    ListRow(label: .default(title: L10n.commonReportAProblem,
+                                            icon: \.chatProblem),
+                            kind: .navigationLink {
+                                context.send(viewAction: .reportBug)
+                            })
+                            .accessibilityIdentifier(A11yIdentifiers.settingsScreen.reportBug)
+                }
+                
+                if context.viewState.showAnalyticsSettings {
+                    ListRow(label: .default(title: L10n.commonAnalytics,
+                                            icon: \.chart),
+                            kind: .navigationLink {
+                                context.send(viewAction: .analytics)
+                            })
+                            .accessibilityIdentifier(A11yIdentifiers.settingsScreen.analytics)
+                }
+            
+                ListRow(label: .default(title: L10n.screenAdvancedSettingsLabs,
+                                        icon: \.labs),
+                        kind: .navigationLink {
+                            context.send(viewAction: .labs)
+                        })
+            
+                ListRow(label: .default(title: L10n.commonAbout,
+                                        icon: \.info),
+                        kind: .navigationLink {
+                            context.send(viewAction: .about)
+                        })
+                        .accessibilityIdentifier(A11yIdentifiers.settingsScreen.about)
+            
+                if context.viewState.showDeveloperOptions {
+                    ListRow(label: .default(title: L10n.commonDeveloperOptions,
+                                            icon: \.code),
+                            kind: .navigationLink {
+                                context.send(viewAction: .developerOptions)
+                            })
+                            .accessibilityIdentifier(A11yIdentifiers.settingsScreen.developerOptions)
+                }
+            }
         }
     }
     
