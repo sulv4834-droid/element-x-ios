@@ -60,12 +60,14 @@ jobs:
       - name: Screenshot of the first screen
         run: |
           SIM=$(cat sim.txt)
-          APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/ElementX.app" -maxdepth 6 | head -1)
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -path "*Build/Products/Debug-iphonesimulator/*.app" -type d | grep -v -i "test\|appex" | head -1)
+          echo "App: $APP"; ls "$(dirname "$APP")" | head -30
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"); echo "Bundle: $BUNDLE"
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl ui "$SIM" appearance dark || true
           xcrun simctl install "$SIM" "$APP"
-          xcrun simctl launch "$SIM" kg.tema.app
+          xcrun simctl launch "$SIM" "$BUNDLE"
           sleep 40
           mkdir -p shots && xcrun simctl io "$SIM" screenshot shots/start.png
           git config user.name "TEMA build" && git config user.email "build@tema.local"
