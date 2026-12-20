@@ -64,6 +64,7 @@ jobs:
           APP=$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -path "*Build/Products/Debug-iphonesimulator/*.app" -type d | grep -v -i "test" | head -1)
           n "app=$APP"
           BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"); n "bundle=$BUNDLE"
+          open -a Simulator --args -CurrentDeviceUDID "$SIM" || true
           xcrun simctl boot "$SIM" 2>&1 | tail -1 || true
           xcrun simctl bootstatus "$SIM" -b > /dev/null 2>&1; n "booted $?"
           xcrun simctl ui "$SIM" appearance dark || true
@@ -71,7 +72,8 @@ jobs:
           out=$(xcrun simctl launch "$SIM" "$BUNDLE" 2>&1); n "launch $? ${out//$'\n'/ }"
           sleep 40
           mkdir -p shots
-          out=$(xcrun simctl io "$SIM" screenshot shots/start.png 2>&1); n "shot $? ${out//$'\n'/ }"
+          out=$(xcrun simctl io "$SIM" screenshot --type=png shots/start.png 2>&1) && r=0 || r=$?; n "shot $r ${out//$'\n'/ }"
+          if [ ! -f shots/start.png ]; then out=$(xcrun simctl io booted screenshot --type=png --mask=ignored shots/start.png 2>&1) && r=0 || r=$?; n "shot2 $r ${out//$'\n'/ }"; fi
           git config user.name "TEMA build" && git config user.email "build@tema.local"
           git checkout -q --orphan tema-screens && git rm -rfq --cached . && git add -f shots/start.png
           git commit -qm "Screenshot of ${GITHUB_SHA::7}"
