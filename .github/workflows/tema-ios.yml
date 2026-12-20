@@ -43,10 +43,12 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
+          SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']))")
+          echo "Simulator: $SIM"
           xcodebuild -project ElementX.xcodeproj -scheme ElementX \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination "id=$SIM" \
             -skipPackagePluginValidation -skipMacroValidation \
-            'EXCLUDED_ARCHS[sdk=iphonesimulator*]=x86_64' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*TEMA|BUILD (SUCCEEDED|FAILED)" || true
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*TEMA|BUILD (SUCCEEDED|FAILED)" || true
           if ! grep -q "BUILD SUCCEEDED" build.log; then
             echo "::error title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
             grep -E "error:|Undefined symbol|ld: |fatal error" build.log | grep -v "^ */Applications" | sort -u | head -40 | while IFS= read -r line; do
