@@ -44,7 +44,14 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*TEMA|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
+          if ! grep -q "BUILD SUCCEEDED" build.log; then
+            echo "::error title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
+            grep -E "error:|fatal|Error|failed" build.log | grep -v "^warning" | sort -u | head -40 | while IFS= read -r line; do
+              echo "::error title=build::${line//%/%25}"
+            done
+            tail -15 build.log | while IFS= read -r line; do echo "::error title=tail::${line//%/%25}"; done
+            exit 1
+          fi
 
       - name: Keep the build log
         if: always()
