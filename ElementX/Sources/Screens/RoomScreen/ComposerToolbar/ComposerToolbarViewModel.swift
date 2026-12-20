@@ -598,7 +598,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
                 
                 let newSelectedRange = NSRange(location: state.bindings.selectedRange.location - suggestion.rawSuggestionText.count, length: 0)
                 state.bindings.selectedRange = newSelectedRange
-            }}
+            }
         case let .quickReply(reply):
             insertTemaQuickReply(reply, range: suggestion.range)
         }
