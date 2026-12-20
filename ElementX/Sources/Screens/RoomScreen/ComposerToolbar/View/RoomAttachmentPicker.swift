@@ -12,6 +12,7 @@ import WysiwygComposer
 
 struct RoomAttachmentPicker: View {
     @ObservedObject var context: ComposerToolbarViewModel.Context
+    @State private var isShowingTemaQuickReplies = false
     
     var body: some View {
         // Use a menu instead of the popover/sheet shown in Figma because overriding the colour scheme
@@ -27,10 +28,17 @@ struct RoomAttachmentPicker: View {
         .accessibilityLabel(L10n.actionAddToTimeline)
         .accessibilityRemoveTraits(.isButton)
         .accessibilityIdentifier(A11yIdentifiers.roomScreen.composerToolbar.openComposeOptions)
+        .sheet(isPresented: $isShowingTemaQuickReplies) { TemaQuickRepliesScreen() }
     }
     
     var menuContent: some View {
         VStack(alignment: .leading, spacing: 0.0) {
+            Button {
+                isShowingTemaQuickReplies = true
+            } label: {
+                Label("Быстрые ответы", icon: \.chat)
+            }
+            
             Button {
                 context.send(viewAction: .enableTextFormatting)
             } label: {

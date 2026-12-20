@@ -52,6 +52,10 @@ struct MentionSuggestionItemView: View {
             RoomAvatarImage(avatar: avatar, avatarSize: .room(on: .completionSuggestions), mediaProvider: mediaProvider)
         case .room(let room):
             RoomAvatarImage(avatar: room.avatar, avatarSize: .room(on: .completionSuggestions), mediaProvider: mediaProvider)
+        case .quickReply:
+            CompoundIcon(\.chat, size: .medium, relativeTo: .compound.bodyLG)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 32, height: 32)
         }
     }
 }

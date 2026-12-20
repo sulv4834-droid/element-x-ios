@@ -11,10 +11,11 @@ import Foundation
 
 private enum SuggestionTriggerRegex {
     /// Matches any string of characters after an @ or # that is not a whitespace
-    static let atOrHash = /[@#]\S*/
+    static let atOrHash = /[@#\/]\S*/
     
     static let at: Character = "@"
     static let hash: Character = "#"
+    static let slash: Character = "/"
 }
 
 final class CompletionSuggestionService: CompletionSuggestionServiceProtocol {
@@ -44,6 +45,10 @@ final class CompletionSuggestionService: CompletionSuggestionServiceProtocol {
                     return membersSuggestions(suggestionTrigger: suggestionTrigger, members: members, ownUserID: ownUserID)
                 case .room:
                     return roomSuggestions(suggestionTrigger: suggestionTrigger, roomSummaries: roomSummaries)
+                case .quickReply:
+                    return TemaQuickReplies.shared.matching(suggestionTrigger.text).map {
+                        .init(suggestionType: .quickReply($0), range: suggestionTrigger.range, rawSuggestionText: suggestionTrigger.text)
+                    }
                 }
             }
             // We only debounce if the suggestion is nil
@@ -140,6 +145,8 @@ final class CompletionSuggestionService: CompletionSuggestionServiceProtocol {
             return .init(type: .user, text: suggestionText, range: NSRange(match.range, in: text))
         case SuggestionTriggerRegex.hash:
             return .init(type: .room, text: suggestionText, range: NSRange(match.range, in: text))
+        case SuggestionTriggerRegex.slash where match.range.lowerBound == text.startIndex:
+            return .init(type: .quickReply, text: suggestionText, range: NSRange(match.range, in: text))
         default:
             return nil
         }

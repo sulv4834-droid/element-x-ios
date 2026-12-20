@@ -14,6 +14,7 @@ struct SuggestionTrigger: Equatable {
     enum SuggestionType: Equatable {
         case user
         case room
+        case quickReply
     }
     
     let type: SuggestionType
@@ -26,6 +27,7 @@ struct SuggestionItem: Identifiable, Equatable {
         case user(User)
         case allUsers(RoomAvatar)
         case room(Room)
+        case quickReply(TemaQuickReply)
     }
     
     struct User: Equatable {
@@ -54,6 +56,8 @@ struct SuggestionItem: Identifiable, Equatable {
             PillUtilities.atRoom
         case .room(let room):
             room.id
+        case .quickReply(let reply):
+            "tema-quick-" + reply.key
         }
     }
     
@@ -65,6 +69,8 @@ struct SuggestionItem: Identifiable, Equatable {
             user.displayName ?? user.id
         case .room(let room):
             room.name
+        case .quickReply(let reply):
+            "/" + reply.key
         }
     }
     
@@ -72,7 +78,7 @@ struct SuggestionItem: Identifiable, Equatable {
         switch suggestionType {
         case .user(let user):
             user.status.displayed?.emoji
-        case .allUsers, .room:
+        case .allUsers, .room, .quickReply:
             nil
         }
     }
@@ -85,6 +91,8 @@ struct SuggestionItem: Identifiable, Equatable {
             user.displayName == nil ? nil : user.id
         case .room(let room):
             room.canonicalAlias
+        case .quickReply(let reply):
+            reply.text
         }
     }
 }
@@ -105,6 +113,8 @@ extension WysiwygComposer.SuggestionPattern {
             return SuggestionTrigger(type: .user, text: text, range: .init(location: Int(start), length: Int(end)))
         case .hash:
             return SuggestionTrigger(type: .room, text: text, range: .init(location: Int(start), length: Int(end)))
+        case .slash:
+            return SuggestionTrigger(type: .quickReply, text: text, range: .init(location: Int(start), length: Int(end)))
         default:
             return nil
         }

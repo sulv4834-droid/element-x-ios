@@ -598,7 +598,9 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
                 
                 let newSelectedRange = NSRange(location: state.bindings.selectedRange.location - suggestion.rawSuggestionText.count, length: 0)
                 state.bindings.selectedRange = newSelectedRange
-            }
+            }}
+        case let .quickReply(reply):
+            insertTemaQuickReply(reply, range: suggestion.range)
         }
     }
     
@@ -938,4 +940,22 @@ private struct PlainComposerContent {
     let text: String
     let mentionedUserIDs: Set<String>
     let containsAtRoomMention: Bool
+}
+
+// MARK: - TEMA quick replies
+
+extension ComposerToolbarViewModel {
+    /// Puts the reply's text in place of the typed «/key».
+    func insertTemaQuickReply(_ reply: TemaQuickReply, range: NSRange) {
+        if context.composerFormattingEnabled {
+            wysiwygViewModel.setMarkdownContent(reply.text)
+            return
+        }
+        let attributedString = NSMutableAttributedString(attributedString: state.bindings.plainComposerText)
+        let safeRange = NSIntersectionRange(range, NSRange(location: 0, length: attributedString.length))
+        attributedString.replaceCharacters(in: safeRange, with: reply.text)
+        state.bindings.plainComposerText = attributedString
+        state.bindings.selectedRange = NSRange(location: safeRange.location + (reply.text as NSString).length, length: 0)
+        completionSuggestionService.setSuggestionTrigger(nil)
+    }
 }
