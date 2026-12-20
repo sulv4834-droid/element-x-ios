@@ -25,7 +25,7 @@ enum UserSessionFlowCoordinatorAction {
 }
 
 class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
-    enum HomeTab: Hashable { case chats, spaces, search, tasks }
+    enum HomeTab: Hashable { case chats, spaces, search, tasks, you }
     
     private let navigationRootCoordinator: NavigationRootCoordinator
     private let navigationTabCoordinator: NavigationTabCoordinator<HomeTab>
@@ -45,6 +45,9 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
     private let spacesTabFlowCoordinator: SpacesTabFlowCoordinator
     private let spacesTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     private let tasksTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
+    private let youTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
+    private let youStackCoordinator = NavigationStackCoordinator()
+    private var youSettingsFlowCoordinator: SettingsFlowCoordinator?
     
     private let searchScreenCoordinator: SearchScreenCoordinator?
     private let searchTabNavigationStackCoordinator: NavigationStackCoordinator?
@@ -149,9 +152,16 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
                                 icon: \.checkCircle,
                                 selectedIcon: \.checkCircleSolid)
         
+        // TEMA: «Вы» is the settings, as a tab of its own.
+        youTabDetails = .init(tag: HomeTab.you,
+                              title: "Вы",
+                              icon: \.userProfile,
+                              selectedIcon: \.userProfileSolid)
+        
         var tabs: [NavigationTabCoordinator<HomeTab>.Tab] = [
             .init(coordinator: chatsSplitCoordinator, details: chatsTabDetails),
-            .init(coordinator: tasksStackCoordinator, details: tasksTabDetails)
+            .init(coordinator: tasksStackCoordinator, details: tasksTabDetails),
+            .init(coordinator: youStackCoordinator, details: youTabDetails)
         ]
         
         if let searchTabNavigationStackCoordinator, let searchTabDetails {
@@ -164,6 +174,37 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         configureStateMachine()
         
         setupObservers()
+        setupYouTab()
+    }
+    
+    /// TEMA: the settings flow that fills the «Вы» tab.
+    private func setupYouTab() {
+        let coordinator = SettingsFlowCoordinator(appLockService: appLockService,
+                                                  isInSecondaryWindow: false,
+                                                  navigationStackCoordinator: youStackCoordinator,
+                                                  flowParameters: flowParameters)
+        coordinator.actions.sink { [weak self] action in
+            guard let self else { return }
+            switch action {
+            case .addAccount:
+                actionsSubject.send(.addAccount)
+            case .switchAccount(let userID):
+                actionsSubject.send(.switchAccount(userID: userID, animated: true))
+            case .dismiss:
+                navigationTabCoordinator.selectedTab = .chats
+            case .clearCache:
+                actionsSubject.send(.clearCache)
+            case .runLogoutFlow(let hasOtherVerifiedDevice):
+                startSecureBackupLogoutFlow(hasOtherVerifiedDevice: hasOtherVerifiedDevice)
+            case .accountDeactivated:
+                actionsSubject.send(.accountDeactivated)
+            case .forceLogout:
+                actionsSubject.send(.forceLogout)
+            }
+        }
+        .store(in: &cancellables)
+        coordinator.handleAppRoute(.settings, animated: false)
+        youSettingsFlowCoordinator = coordinator
     }
     
     func start(animated: Bool) {

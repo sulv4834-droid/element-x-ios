@@ -263,9 +263,9 @@ struct SettingsScreen: View {
     }
     
     private var toolbar: some ToolbarContent {
+        // TEMA: the settings are the «Вы» tab, so there is nothing to close.
         ToolbarItem(placement: .primaryAction) {
-            ToolbarButton(role: .close) { context.send(viewAction: .close) }
-                .accessibilityIdentifier(A11yIdentifiers.settingsScreen.done)
+            EmptyView()
         }
     }
     
