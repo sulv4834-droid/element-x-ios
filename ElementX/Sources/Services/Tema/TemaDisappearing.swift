@@ -72,7 +72,7 @@ struct TemaDisappearingRow: View {
     }
 
     var body: some View {
-        ListRow(label: .default(title: "Исчезающие сообщения", icon: \.timer),
+        ListRow(label: .default(title: "Исчезающие сообщения", icon: \.history),
                 kind: .picker(selection: $seconds,
                               items: [(title: "Выкл", tag: Int64(0))] + TemaDisappearing.lifetimes.map { (title: Self.label($0), tag: $0) }))
             .onChange(of: seconds) { _, newValue in
