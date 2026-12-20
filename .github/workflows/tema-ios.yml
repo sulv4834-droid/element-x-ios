@@ -46,7 +46,7 @@ jobs:
           xcodebuild -project ElementX.xcodeproj -scheme ElementX \
             -destination 'generic/platform=iOS Simulator' \
             -skipPackagePluginValidation -skipMacroValidation \
-            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*TEMA|BUILD (SUCCEEDED|FAILED)" || true
+            'EXCLUDED_ARCHS[sdk=iphonesimulator*]=x86_64' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*TEMA|BUILD (SUCCEEDED|FAILED)" || true
           if ! grep -q "BUILD SUCCEEDED" build.log; then
             echo "::error title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
             grep -E "error:|Undefined symbol|ld: |fatal error" build.log | grep -v "^ */Applications" | sort -u | head -40 | while IFS= read -r line; do
