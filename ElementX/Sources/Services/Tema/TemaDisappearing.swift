@@ -92,7 +92,7 @@ struct TemaCountdownBadge: View {
     let expiresAt: Double
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
             let left = max(0, expiresAt / 1000 - context.date.timeIntervalSince1970)
             Text("⏱ " + Self.text(left))
                 .font(.compound.bodyXSSemibold)
