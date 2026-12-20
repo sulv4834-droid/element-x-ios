@@ -25,7 +25,7 @@ enum UserSessionFlowCoordinatorAction {
 }
 
 class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
-    enum HomeTab: Hashable { case chats, spaces, search, tasks, you }
+    enum HomeTab: Hashable { case chats, spaces, search, tasks, you, calls }
     
     private let navigationRootCoordinator: NavigationRootCoordinator
     private let navigationTabCoordinator: NavigationTabCoordinator<HomeTab>
@@ -158,7 +158,16 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
                               icon: \.userProfile,
                               selectedIcon: \.userProfileSolid)
         
+        // TEMA: «Звонки» is the local call history.
+        let callsStackCoordinator = NavigationStackCoordinator()
+        callsStackCoordinator.setRootCoordinator(TemaCallsCoordinator())
+        let callsTabDetails = NavigationTabCoordinator<HomeTab>.TabDetails(tag: HomeTab.calls,
+                                                                           title: "Звонки",
+                                                                           icon: \.voiceCall,
+                                                                           selectedIcon: \.voiceCallSolid)
+        
         var tabs: [NavigationTabCoordinator<HomeTab>.Tab] = [
+            .init(coordinator: callsStackCoordinator, details: callsTabDetails),
             .init(coordinator: chatsSplitCoordinator, details: chatsTabDetails),
             .init(coordinator: tasksStackCoordinator, details: tasksTabDetails),
             .init(coordinator: youStackCoordinator, details: youTabDetails)

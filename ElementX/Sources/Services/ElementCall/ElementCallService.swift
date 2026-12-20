@@ -130,6 +130,10 @@ final class ElementCallService: ElementCallServiceProtocol {
     }
     
     func setupCallSession(roomID: String, roomDisplayName: String, isVideo: Bool, kind: ElementCallSessionKind) async {
+        // TEMA: the local call history.
+        let answered = kind == .native(takesOverAnsweredCall: true)
+        TemaCallHistory.shared.add(.init(roomID: roomID, roomName: roomDisplayName, kind: answered ? .answered : .outgoing,
+                                         isAudioOnly: !isVideo, startedAt: .now))
         await withCheckedContinuation { continuation in
             if let staleContinuation = callSessionSetUpContinuations.removeValue(forKey: roomID) {
                 MXLog.warning("Releasing a call session set-up for room \(roomID) that the manager never answered")
@@ -147,10 +151,12 @@ final class ElementCallService: ElementCallServiceProtocol {
     }
     
     func tearDownCallSession(roomID: String) {
+        TemaCallHistory.shared.finishLastCall(roomID: roomID)
         actionsSubject.send(.callSessionEnded(roomID: roomID, reason: nil))
     }
     
     func reportCallSessionEnded(roomID: String, reason: CallEndReason) {
+        TemaCallHistory.shared.finishLastCall(roomID: roomID)
         actionsSubject.send(.callSessionEnded(roomID: roomID, reason: reason))
     }
     
@@ -181,6 +187,7 @@ final class ElementCallService: ElementCallServiceProtocol {
         }
         
         _ = await roomProxy.declineCall(notificationID: rtcNotificationID)
+        TemaCallHistory.shared.add(.init(roomID: roomID, roomName: roomProxy.details.name, kind: .declined, isAudioOnly: true, startedAt: .now))
     }
     
     func ongoingCallChanged(roomID: String?) {
