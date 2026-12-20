@@ -59,3 +59,27 @@ enum TemaDisappearing {
             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
     }
 }
+
+/// TEMA: the chat's disappearing messages setting, a row of the chat's details.
+struct TemaDisappearingRow: View {
+    let roomID: String
+    @State private var seconds: Int64
+
+    init(roomID: String) {
+        self.roomID = roomID
+        _seconds = State(initialValue: TemaDisappearing.localSetting(roomID: roomID)?.seconds ?? 0)
+    }
+
+    var body: some View {
+        ListRow(label: .default(title: "Исчезающие сообщения", icon: \.timer),
+                kind: .picker(selection: $seconds,
+                              items: [(title: "Выкл", tag: Int64(0))] + TemaDisappearing.lifetimes.map { (title: Self.label($0), tag: $0) }))
+            .onChange(of: seconds) { _, newValue in
+                TemaDisappearing.setLocal(roomID: roomID, seconds: newValue)
+            }
+    }
+
+    static func label(_ seconds: Int64) -> String {
+        seconds < 3600 ? "\(seconds / 60) мин" : "\(seconds / 3600) ч"
+    }
+}
