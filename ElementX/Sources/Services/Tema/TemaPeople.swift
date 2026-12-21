@@ -5,6 +5,7 @@
 // Please see LICENSE files in the repository root for full details.
 //
 
+import Contacts
 import CryptoKit
 import SwiftUI
 
@@ -213,6 +214,30 @@ enum TemaHTTP {
         let name = Self.normalizeUsername(trimmed)
         guard name.count >= 2 else { return [] }
         return people.filter { $0.username?.contains(name) == true }
+    }
+
+    /// People from the phone's contacts who use TEMA and can be found. Numbers are only hashed here, never sent.
+    func contactsOnTema() async -> [(person: Person, contactName: String)] {
+        guard (try? await CNContactStore().requestAccess(for: .contacts)) == true else { return [] }
+        let contacts = await Task.detached { () -> [(String, [String])] in
+            var result: [(String, [String])] = []
+            let request = CNContactFetchRequest(keysToFetch: [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactPhoneNumbersKey] as [CNKeyDescriptor])
+            try? CNContactStore().enumerateContacts(with: request) { contact, _ in
+                let name = [contact.givenName, contact.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+                result.append((name, contact.phoneNumbers.map(\.value.stringValue)))
+            }
+            return result
+        }.value
+        var byHash: [String: String] = [:]
+        for (name, phones) in contacts {
+            for phone in phones {
+                if let hash = Self.phoneHash(phone) { byHash[hash] = name }
+            }
+        }
+        return await listPeople().compactMap { person in
+            guard let hash = person.phoneHash, let name = byHash[hash] else { return nil }
+            return (person, name)
+        }
     }
 
     /// Opens a direct chat with someone found, creating it the first time.

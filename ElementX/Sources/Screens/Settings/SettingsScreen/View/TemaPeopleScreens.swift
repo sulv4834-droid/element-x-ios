@@ -5,6 +5,7 @@
 // Please see LICENSE files in the repository root for full details.
 //
 
+import AVFoundation
 import Compound
 import SwiftUI
 
@@ -170,9 +171,46 @@ struct TemaFindPeopleScreen: View {
     @State private var results: [TemaPeople.Person] = []
     @State private var isSearching = false
     @State private var errorText: String?
+    @State private var isScanning = false
+    @State private var contacts: [(person: TemaPeople.Person, contactName: String)] = []
+    @State private var didLoadContacts = false
 
     var body: some View {
         List {
+            if query.isEmpty {
+                Section {
+                    Button { isScanning = true } label: { Label("Сканировать QR-код", icon: \.qrCode) }
+                    if !didLoadContacts {
+                        Button {
+                            Task {
+                                contacts = await TemaPeople.shared.contactsOnTema()
+                                didLoadContacts = true
+                            }
+                        } label: {
+                            Label("Найти в контактах телефона", icon: \.userProfile)
+                        }
+                    }
+                }
+                if didLoadContacts {
+                    Section("Контакты в TEMA") {
+                        if contacts.isEmpty {
+                            Text("Никого из контактов пока нет в TEMA").foregroundStyle(.compound.textSecondary)
+                        }
+                        ForEach(contacts, id: \.person.id) { entry in
+                            Button { open(entry.person) } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.contactName.isEmpty ? (entry.person.username.map { "@" + $0 } ?? entry.person.userID) : entry.contactName)
+                                        .font(.compound.bodyLGSemibold)
+                                        .foregroundStyle(.compound.textPrimary)
+                                    Text(entry.person.username.map { "@" + $0 } ?? entry.person.userID)
+                                        .font(.compound.bodySM)
+                                        .foregroundStyle(.compound.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if isSearching {
                 ProgressView().frame(maxWidth: .infinity)
             } else if results.isEmpty, !query.isEmpty {
@@ -206,6 +244,19 @@ struct TemaFindPeopleScreen: View {
         .alert(errorText ?? "", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) { }
         }
+        .sheet(isPresented: $isScanning) {
+            TemaQRScanner { code in
+                isScanning = false
+                Task {
+                    if await TemaPeople.shared.openScannedCode(code) {
+                        onOpen()
+                    } else {
+                        errorText = "Это не QR-код TEMA"
+                    }
+                }
+            }
+            .ignoresSafeArea()
+        }
     }
 
     private func open(_ person: TemaPeople.Person) {
@@ -216,6 +267,83 @@ struct TemaFindPeopleScreen: View {
             } catch {
                 errorText = "Не удалось начать чат"
             }
+        }
+    }
+}
+
+/// TEMA: a camera QR reader for TEMA codes (a profile code or a one-time link).
+struct TemaQRScanner: UIViewControllerRepresentable {
+    let onCode: (String) -> Void
+
+    func makeUIViewController(context: Context) -> TemaQRScannerController {
+        let controller = TemaQRScannerController()
+        controller.onCode = onCode
+        return controller
+    }
+
+    func updateUIViewController(_ controller: TemaQRScannerController, context: Context) { }
+}
+
+final class TemaQRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    var onCode: ((String) -> Void)?
+    private let session = AVCaptureSession()
+    private var didFind = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+              let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { return }
+        session.addInput(input)
+        let output = AVCaptureMetadataOutput()
+        guard session.canAddOutput(output) else { return }
+        session.addOutput(output)
+        output.setMetadataObjectsDelegate(self, queue: .main)
+        output.metadataObjectTypes = [.qr]
+        let preview = AVCaptureVideoPreviewLayer(session: session)
+        preview.videoGravity = .resizeAspectFill
+        preview.frame = view.layer.bounds
+        view.layer.addSublayer(preview)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.layer.sublayers?.first?.frame = view.layer.bounds
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        let session = session
+        DispatchQueue.global(qos: .userInitiated).async { session.startRunning() }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        session.stopRunning()
+    }
+
+    nonisolated func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        guard let text = (metadataObjects.first as? AVMetadataMachineReadableCodeObject)?.stringValue else { return }
+        MainActor.assumeIsolated {
+            guard !didFind else { return }
+            didFind = true
+            onCode?(text)
+        }
+    }
+}
+
+extension TemaPeople {
+    /// Opens what a scanned TEMA code points to; false if it is not one.
+    func openScannedCode(_ text: String) async -> Bool {
+        if text.contains("/tema/add#") { return await openInviteLink(text) }
+        guard let range = text.range(of: "/tema/u/"), let hash = text.firstIndex(of: "#"), hash > range.upperBound else { return false }
+        let localpart = String(text[text.index(after: hash)...])
+        guard !localpart.isEmpty, let host = URL(string: text)?.host() else { return false }
+        do {
+            try await startChat(with: "@\(localpart):\(host)")
+            return true
+        } catch {
+            return false
         }
     }
 }

@@ -93,6 +93,7 @@ targets:
         NSLocationWhenInUseUsageDescription: Grant location access so that $(APP_DISPLAY_NAME) can share your location.
         NSLocationAlwaysAndWhenInUseUsageDescription: To share your live location, $(APP_DISPLAY_NAME) needs location access when the app is in the background.
         NSFaceIDUsageDescription: Face ID is used to access your app.
+        NSContactsUsageDescription: TEMA checks which of your contacts use TEMA. Numbers are compared as hashes and are not uploaded.
         UIBackgroundModes: [
           audio,
           fetch,
