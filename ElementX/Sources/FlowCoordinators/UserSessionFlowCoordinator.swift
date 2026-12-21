@@ -149,6 +149,10 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         tasksStackCoordinator.setRootCoordinator(TemaPlannerCoordinator(userID: flowParameters.userSession.clientProxy.userID))
         TemaTasks.shared.attach(flowParameters.userSession.clientProxy)
         TemaScheduled.shared.attach(flowParameters.userSession.clientProxy)
+        TemaPeople.shared.attach(flowParameters.userSession.clientProxy)
+        TemaPeople.shared.openRoom = { [weak self] roomID in
+            self?.handleAppRoute(.room(roomID: roomID, via: []), animated: true)
+        }
         tasksTabDetails = .init(tag: HomeTab.tasks,
                                 title: "Задачи",
                                 icon: \.checkCircle,

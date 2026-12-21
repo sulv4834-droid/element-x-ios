@@ -212,6 +212,8 @@ struct SettingsScreen: View {
                     })
                     .accessibilityIdentifier(A11yIdentifiers.settingsScreen.screenLock)
             
+            TemaPeopleRow()
+            
             TemaHiddenChatsCodeRow()
             
             if TemaHiddenChats.shared.hasCode {

@@ -431,7 +431,7 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         let seenInvites = userSettings.account.seenInvites
         
         let hiddenIDs = TemaHiddenChats.shared.idsToHide
-        for summary in roomSummaryProvider.roomListPublisher.value where !hiddenIDs.contains(summary.id) {
+        for summary in roomSummaryProvider.roomListPublisher.value where !hiddenIDs.contains(summary.id) && !TemaPeople.hiddenRoomNames.contains(summary.name) {
             let room = HomeScreenRoom(summary: summary,
                                       showAllActivity: userSettings.account.showAllRoomListActivity,
                                       seenInvites: seenInvites)
