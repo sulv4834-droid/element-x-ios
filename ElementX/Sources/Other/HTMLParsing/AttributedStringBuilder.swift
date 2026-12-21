@@ -265,6 +265,15 @@ nonisolated struct AttributedStringBuilder: AttributedStringBuilderProtocol {
                     content.addAttribute(.link, value: url, range: NSRange(location: 0, length: content.length))
                 }
                 
+            case "span" where childElement.hasAttr("data-mx-spoiler"):
+                // TEMA: hidden text shows as ▒ and is revealed by a tap, as on Android.
+                let hidden = (try? childElement.text()) ?? ""
+                content = NSMutableAttributedString(string: String(repeating: "▒", count: min(max(hidden.count, 3), 12)))
+                if let encoded = hidden.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+                   let url = URL(string: "tema-spoiler:" + encoded) {
+                    content.addAttribute(.link, value: url, range: NSRange(location: 0, length: content.length))
+                }
+                
             case "span":
                 if childElement.dataset()[Self.attributeMSC4286] == nil {
                     content = attributedString(element: childElement, documentBody: documentBody, preserveFormatting: preserveFormatting, listTag: listTag, listIndex: &childIndex, indentLevel: indentLevel)

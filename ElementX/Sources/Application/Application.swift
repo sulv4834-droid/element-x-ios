@@ -99,6 +99,10 @@ struct Application: App {
     
     private func openURLAction(appCoordinator: AppCoordinatorProtocol, windowType: SecondaryWindowType?) -> OpenURLAction {
         .init { url in
+            if TemaChatExtras.shared.handle(url) {
+                return .handled
+            }
+            
             if appCoordinator.handleDeepLink(url, isExternalURL: false, windowType: windowType) {
                 return .handled
             }

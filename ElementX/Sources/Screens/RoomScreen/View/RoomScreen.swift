@@ -29,6 +29,7 @@ struct RoomScreen: View {
     @State private var temaScheduled = TemaScheduled.shared
     @State private var temaRoomPins = TemaRoomPins.shared
     @State private var isTemaUnlocked = false
+    @State private var temaExtras = TemaChatExtras.shared
     
     private var isMessageSelectionActive: Bool {
         timelineContext.viewState.messageSelection.isActive
@@ -117,6 +118,17 @@ struct RoomScreen: View {
             }
             .sheet(item: $temaScheduled.editing) { editing in
                 TemaScheduledSheet(editing: editing)
+            }
+            .sheet(item: $temaExtras.sheet) { sheet in
+                switch sheet {
+                case .stickers: TemaStickersSheet()
+                case .hiddenText: TemaHiddenTextSheet()
+                }
+            }
+            .alert("Скрытый текст", isPresented: Binding(get: { temaExtras.revealed != nil }, set: { if !$0 { temaExtras.revealed = nil } })) {
+                Button("Закрыть", role: .cancel) { }
+            } message: {
+                Text(temaExtras.revealed ?? "")
             }
             .safeAreaInset(edge: .top) {
                 // When VoiceOver is enabled the scroll gestures don't trigger, so the banner never

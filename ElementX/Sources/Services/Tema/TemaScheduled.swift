@@ -72,6 +72,12 @@ struct TemaScheduledEditing: Identifiable {
         persist()
     }
 
+    /// Sends a message right away (stickers, hidden text).
+    func sendNow(roomID: String, body: String, html: String?) async {
+        guard case let .joined(room) = await clientProxy?.roomForIdentifier(roomID) else { return }
+        _ = await room.timeline.sendMessage(body, html: html, inReplyToEventID: nil, intentionalMentions: .empty)
+    }
+
     /// Sends what is due; a failure stays and is tried again.
     func sendDue() async {
         guard !isSending, let clientProxy else { return }

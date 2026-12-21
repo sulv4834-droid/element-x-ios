@@ -42,6 +42,18 @@ struct RoomAttachmentPicker: View {
             }
             
             Button {
+                TemaChatExtras.shared.open(.stickers, roomID: context.viewState.temaRoomID)
+            } label: {
+                Label("Стикеры", icon: \.reaction)
+            }
+            
+            Button {
+                TemaChatExtras.shared.open(.hiddenText, roomID: context.viewState.temaRoomID)
+            } label: {
+                Label("Скрытый текст", icon: \.visibilityOff)
+            }
+            
+            Button {
                 TemaScheduled.shared.editing = .init(roomID: context.viewState.temaRoomID, isReminder: true, item: nil)
             } label: {
                 Label("Напоминание", icon: \.notifications)
