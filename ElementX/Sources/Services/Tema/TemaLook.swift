@@ -37,11 +37,18 @@ import SwiftUI
                                           Wallpaper(name: "Лес", colors: [Color(hex: 0x0B140D), Color(hex: 0x16301C)]),
                                           Wallpaper(name: "Аврора", colors: [Color(hex: 0x0B0D14), Color(hex: 0x17304A), Color(hex: 0x2A1A4A)])]
 
+    /// Doodles drawn over the wallpaper, as on Android.
+    static let patterns: [(name: String, symbols: [String])] = [("Без узора", []),
+                                                                 ("Сердечки", ["heart.fill", "heart"]),
+                                                                 ("Звёзды", ["star.fill", "sparkle"]),
+                                                                 ("Пузыри", ["circle", "bubble.left.fill"])]
+
     static let glows: [(name: String, strength: Double)] = [("Слабая", 0.55), ("Средняя", 1), ("Сильная", 1.5)]
 
     var accentIndex: Int { didSet { save() } }
     var wallpaperIndex: Int { didSet { save() } }
     var glowIndex: Int { didSet { save() } }
+    var patternIndex: Int { didSet { save() } }
 
     private init() {
         let defaults = UserDefaults.standard
@@ -49,6 +56,7 @@ import SwiftUI
         accentIndex = min(defaults.integer(forKey: "tema_look_accent"), Self.accents.count - 1)
         wallpaperIndex = defaults.object(forKey: "tema_look_wallpaper") as? Int ?? 1
         glowIndex = defaults.object(forKey: "tema_look_glow") as? Int ?? 1
+        patternIndex = min(defaults.integer(forKey: "tema_look_pattern"), Self.patterns.count - 1)
     }
 
     var bubble: Color { Self.accents[accentIndex].bubble }
@@ -59,6 +67,7 @@ import SwiftUI
         UserDefaults.standard.set(accentIndex, forKey: "tema_look_accent")
         UserDefaults.standard.set(wallpaperIndex, forKey: "tema_look_wallpaper")
         UserDefaults.standard.set(glowIndex, forKey: "tema_look_glow")
+        UserDefaults.standard.set(patternIndex, forKey: "tema_look_pattern")
     }
 }
 
@@ -67,10 +76,45 @@ struct TemaWallpaperView: View {
     @State private var look = TemaLook.shared
 
     var body: some View {
-        if let colors = look.wallpaperColors {
-            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-        } else {
-            Color.compound.bgCanvasDefault.ignoresSafeArea()
+        ZStack {
+            if let colors = look.wallpaperColors {
+                LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+            } else {
+                Color.compound.bgCanvasDefault
+            }
+            TemaPatternView(symbols: TemaLook.patterns[min(max(look.patternIndex, 0), TemaLook.patterns.count - 1)].symbols)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// TEMA: small doodles scattered over the wallpaper in a fixed pattern.
+struct TemaPatternView: View {
+    let symbols: [String]
+
+    var body: some View {
+        if !symbols.isEmpty {
+            Canvas { context, size in
+                let images = symbols.map { context.resolve(Image(systemName: $0)) }
+                let step: CGFloat = 64
+                var row = 0
+                var y: CGFloat = 10
+                while y < size.height + step {
+                    var x: CGFloat = row.isMultiple(of: 2) ? 12 : 12 + step / 2
+                    var column = 0
+                    while x < size.width + step {
+                        var image = images[(row + column) % images.count]
+                        image.shading = .color(.white.opacity(0.06))
+                        let side: CGFloat = (row + column).isMultiple(of: 3) ? 18 : 13
+                        context.draw(image, in: CGRect(x: x, y: y, width: side, height: side))
+                        x += step
+                        column += 1
+                    }
+                    y += step * 0.8
+                    row += 1
+                }
+            }
+            .allowsHitTesting(false)
         }
     }
 }
@@ -130,6 +174,12 @@ struct TemaLookScreen: View {
                         }
                         .padding(.vertical, 6)
                     }
+                }
+                Section("Узор на обоях") {
+                    Picker("Узор", selection: $look.patternIndex) {
+                        ForEach(TemaLook.patterns.indices, id: \.self) { Text(TemaLook.patterns[$0].name).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 }
                 Section("Яркость подсветки") {
                     Picker("Яркость подсветки", selection: $look.glowIndex) {
