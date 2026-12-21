@@ -25,7 +25,7 @@ enum UserSessionFlowCoordinatorAction {
 }
 
 class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
-    enum HomeTab: Hashable { case chats, spaces, search, tasks, you, calls }
+    enum HomeTab: Hashable { case chats, spaces, search, tasks, you, calls, stories }
     
     private let navigationRootCoordinator: NavigationRootCoordinator
     private let navigationTabCoordinator: NavigationTabCoordinator<HomeTab>
@@ -170,7 +170,17 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
                                                                            icon: \.voiceCall,
                                                                            selectedIcon: \.voiceCallSolid)
         
+        // TEMA: «Истории» — 24-hour photo stories of my contacts.
+        TemaStories.shared.attach(flowParameters.userSession)
+        let storiesStackCoordinator = NavigationStackCoordinator()
+        storiesStackCoordinator.setRootCoordinator(TemaStoriesCoordinator())
+        let storiesTabDetails = NavigationTabCoordinator<HomeTab>.TabDetails(tag: HomeTab.stories,
+                                                                             title: "Истории",
+                                                                             icon: \.image,
+                                                                             selectedIcon: \.image)
+        
         var tabs: [NavigationTabCoordinator<HomeTab>.Tab] = [
+            .init(coordinator: storiesStackCoordinator, details: storiesTabDetails),
             .init(coordinator: callsStackCoordinator, details: callsTabDetails),
             .init(coordinator: chatsSplitCoordinator, details: chatsTabDetails),
             .init(coordinator: tasksStackCoordinator, details: tasksTabDetails),
