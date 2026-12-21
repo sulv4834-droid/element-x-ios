@@ -27,6 +27,10 @@ struct SwipeRightAction<Label: View>: ViewModifier {
     let shouldStartAction: () -> Bool
     /// Callback for when the dragged past the action threshold
     let action: () -> Void
+    /// TEMA: an optional second action for a swipe to the left (reply, while the right one forwards).
+    var leftLabel: (() -> AnyView)?
+    var shouldStartLeftAction: () -> Bool = { false }
+    var leftAction: (() -> Void)?
     
     func body(content: Content) -> some View {
         mainContent(content: content)
@@ -47,6 +51,15 @@ struct SwipeRightAction<Label: View>: ViewModifier {
                     .animation(.interactiveSpring().speed(0.5), value: xOffset)
                     .offset(x: -actionThreshold + min(xOffset, actionThreshold), y: 0.0)
             }
+            .overlay(alignment: .trailing) {
+                if let leftLabel {
+                    leftLabel()
+                        .frame(maxWidth: actionThreshold)
+                        .opacity(-xOffset / 50)
+                        .animation(.interactiveSpring().speed(0.5), value: xOffset)
+                        .offset(x: actionThreshold + max(xOffset, -actionThreshold), y: 0.0)
+                }
+            }
     }
     
     private func mainContent(content: Content) -> some View {
@@ -58,14 +71,29 @@ struct SwipeRightAction<Label: View>: ViewModifier {
                 case .ended, .cancelled, .failed:
                     if xOffset > actionThreshold {
                         action()
+                    } else if xOffset < -actionThreshold {
+                        leftAction?()
                     }
                     
                     xOffset = 0.0
                 default:
+                    let translation = gesture.translation(in: nil)
+                    if translation.x < 0, leftAction != nil, -translation.x > abs(translation.y), shouldStartLeftAction() {
+                        let normalised = min(-translation.x, swipeThreshold) / swipeThreshold
+                        xOffset = -circularEaseOut(normalised) * xOffsetThreshold
+                        if xOffset < -actionThreshold {
+                            if !hasReachedActionThreshold {
+                                feedbackGenerator.impactOccurred()
+                                hasReachedActionThreshold = true
+                            }
+                        } else {
+                            hasReachedActionThreshold = false
+                        }
+                        return
+                    }
                     guard shouldStartAction() else {
                         return
                     }
-                    let translation = gesture.translation(in: nil)
                     
                     // Due to https://forums.developer.apple.com/forums/thread/760035 we had to make
                     // the drag a simultaneous gesture otherwise it was impossible to scroll the timeline.
@@ -110,6 +138,17 @@ extension View {
                           shouldStartAction: @escaping () -> Bool,
                           action: @escaping () -> Void) -> some View {
         modifier(SwipeRightAction(label: label, shouldStartAction: shouldStartAction, action: action))
+    }
+    
+    /// TEMA: a swipe to the right for one action and to the left for another.
+    func temaSwipeActions(right label: @escaping () -> some View,
+                      shouldStartRight: @escaping () -> Bool,
+                      rightAction: @escaping () -> Void,
+                      left leftLabel: @escaping () -> some View,
+                      shouldStartLeft: @escaping () -> Bool,
+                      leftAction: @escaping () -> Void) -> some View {
+        modifier(SwipeRightAction(label: label, shouldStartAction: shouldStartRight, action: rightAction,
+                                  leftLabel: { AnyView(leftLabel()) }, shouldStartLeftAction: shouldStartLeft, leftAction: leftAction))
     }
 }
 

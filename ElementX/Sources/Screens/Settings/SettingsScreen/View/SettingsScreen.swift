@@ -197,6 +197,8 @@ struct SettingsScreen: View {
                     kind: .picker(selection: $context.appAppearance,
                                   items: AppAppearance.allCases.map { (title: $0.name, tag: $0) }))
             
+            TemaLookRow()
+            
             TemaAppIconPicker()
             
             ListRow(label: .default(title: L10n.commonMediaUploadQuality,

@@ -230,13 +230,22 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
             .longPressWithFeedback(isEnabled: !isMessageSelectionActive) {
                 context.send(viewAction: .displayTimelineItemMenu(itemID: timelineItem.id))
             }
-            .swipeRightAction {
+            // TEMA: as on Android, a swipe to the right forwards the message, a swipe to the left replies.
+            .temaSwipeActions {
+                CompoundIcon(\.forward)
+                    .foregroundColor(.compound.iconPrimary)
+                    .accessibilityHidden(true)
+            } shouldStartRight: {
+                !isMessageSelectionActive && timelineItem.isForwardable
+            } rightAction: {
+                context.send(viewAction: .handleTimelineItemMenuAction(itemID: timelineItem.id, action: .forward(itemID: timelineItem.id)))
+            } left: {
                 CompoundIcon(\.reply)
                     .foregroundColor(.compound.iconPrimary)
                     .accessibilityHidden(true)
-            } shouldStartAction: {
+            } shouldStartLeft: {
                 !isMessageSelectionActive && timelineItem.canBeRepliedTo
-            } action: {
+            } leftAction: {
                 context.send(viewAction: .handleTimelineItemMenuAction(itemID: timelineItem.id,
                                                                        action: .reply(isThread: timelineItem.properties.isThreaded)))
             }
@@ -277,8 +286,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                               color: hasContentScanningFailure ? .compound.bgCriticalSubtle : (temaIsHidden ? TemaHiddenMode.color.opacity(0.35) : timelineItem.bubbleBackgroundColor),
                               borderColor: hasContentScanningFailure ? .compound.borderCriticalSubtle : nil)
             // TEMA: a highlighted message glows.
-            .shadow(color: TemaHighlights.shared.color(for: timelineItem.id.eventID)?.opacity(0.85) ?? .clear, radius: 10)
-            .shadow(color: TemaHighlights.shared.color(for: timelineItem.id.eventID)?.opacity(0.5) ?? .clear, radius: 22)
+            .shadow(color: TemaHighlights.shared.color(for: timelineItem.id.eventID)?.opacity(min(0.85 * TemaLook.shared.glowStrength, 1)) ?? .clear, radius: 10)
+            .shadow(color: TemaHighlights.shared.color(for: timelineItem.id.eventID)?.opacity(min(0.5 * TemaLook.shared.glowStrength, 1)) ?? .clear, radius: 22)
             // TEMA: a disappearing message shows the time it has left beside it.
             .overlay(alignment: timelineItem.isOutgoing ? .bottomLeading : .bottomTrailing) {
                 if let expiresAt = temaExpiresAt {
@@ -367,7 +376,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
 
 private extension EventBasedTimelineItemProtocol {
     var bubbleBackgroundColor: Color? {
-        let defaultColor: Color = isOutgoing ? .compound._bgBubbleOutgoing : .compound._bgBubbleIncoming
+        // TEMA: my bubbles take the color chosen in «Оформление чатов».
+        let defaultColor: Color = isOutgoing ? TemaLook.shared.bubble : .compound._bgBubbleIncoming
         
         switch self {
         case is ImageRoomTimelineItem, is VideoRoomTimelineItem:
