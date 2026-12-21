@@ -23,19 +23,19 @@ import SwiftUI
 
     static let shared = TemaLook()
 
-    static let accents: [Accent] = [.init(name: "Фиолетовый", strong: .init(hex: 0x8B5CF6), bubble: .init(hex: 0x6D3FE0)),
-                                    .init(name: "Синий", strong: .init(hex: 0x60A5FA), bubble: .init(hex: 0x1E3A6E)),
-                                    .init(name: "Оранжевый", strong: .init(hex: 0xFB923C), bubble: .init(hex: 0x6E3410)),
-                                    .init(name: "Розовый", strong: .init(hex: 0xF472B6), bubble: .init(hex: 0x6E1F48)),
-                                    .init(name: "Бирюзовый", strong: .init(hex: 0x2DD4BF), bubble: .init(hex: 0x0F5A52))]
+    static let accents: [Accent] = [Accent(name: "Фиолетовый", strong: Color(hex: 0x8B5CF6), bubble: Color(hex: 0x6D3FE0)),
+                                    Accent(name: "Синий", strong: Color(hex: 0x60A5FA), bubble: Color(hex: 0x1E3A6E)),
+                                    Accent(name: "Оранжевый", strong: Color(hex: 0xFB923C), bubble: Color(hex: 0x6E3410)),
+                                    Accent(name: "Розовый", strong: Color(hex: 0xF472B6), bubble: Color(hex: 0x6E1F48)),
+                                    Accent(name: "Бирюзовый", strong: Color(hex: 0x2DD4BF), bubble: Color(hex: 0x0F5A52))]
 
-    static let wallpapers: [Wallpaper] = [.init(name: "Без обоев", colors: nil),
-                                          .init(name: "TEMA", colors: [.init(hex: 0x1A1426), .init(hex: 0x14141C), .init(hex: 0x0B0B10)]),
-                                          .init(name: "Ночь", colors: [.init(hex: 0x0B0D14), .init(hex: 0x1B1F3A)]),
-                                          .init(name: "Закат", colors: [.init(hex: 0x1A0F1F), .init(hex: 0x3A1A2A), .init(hex: 0x4A2A1A)]),
-                                          .init(name: "Океан", colors: [.init(hex: 0x061A24), .init(hex: 0x0B2E3D)]),
-                                          .init(name: "Лес", colors: [.init(hex: 0x0B140D), .init(hex: 0x16301C)]),
-                                          .init(name: "Аврора", colors: [.init(hex: 0x0B0D14), .init(hex: 0x17304A), .init(hex: 0x2A1A4A)])]
+    static let wallpapers: [Wallpaper] = [Wallpaper(name: "Без обоев", colors: nil),
+                                          Wallpaper(name: "TEMA", colors: [Color(hex: 0x1A1426), Color(hex: 0x14141C), Color(hex: 0x0B0B10)]),
+                                          Wallpaper(name: "Ночь", colors: [Color(hex: 0x0B0D14), Color(hex: 0x1B1F3A)]),
+                                          Wallpaper(name: "Закат", colors: [Color(hex: 0x1A0F1F), Color(hex: 0x3A1A2A), Color(hex: 0x4A2A1A)]),
+                                          Wallpaper(name: "Океан", colors: [Color(hex: 0x061A24), Color(hex: 0x0B2E3D)]),
+                                          Wallpaper(name: "Лес", colors: [Color(hex: 0x0B140D), Color(hex: 0x16301C)]),
+                                          Wallpaper(name: "Аврора", colors: [Color(hex: 0x0B0D14), Color(hex: 0x17304A), Color(hex: 0x2A1A4A)])]
 
     static let glows: [(name: String, strength: Double)] = [("Слабая", 0.55), ("Средняя", 1), ("Сильная", 1.5)]
 
