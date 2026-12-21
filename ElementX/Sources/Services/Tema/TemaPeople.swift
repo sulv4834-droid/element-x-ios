@@ -63,7 +63,7 @@ enum TemaHTTP {
     static let topicPrefix = "tema-profile "
     static let foundTopic = "tema-found"
     /// Names of TEMA's own rooms, which never show in the chat list.
-    static let hiddenRoomNames: Set<String> = ["TEMA Profile", "TEMA Stories"]
+    static let hiddenRoomNames: Set<String> = ["TEMA Profile", "TEMA Stories", "Обращение в TEMA"]
 
     private(set) var settings = Settings()
     @ObservationIgnored private var clientProxy: ClientProxyProtocol?

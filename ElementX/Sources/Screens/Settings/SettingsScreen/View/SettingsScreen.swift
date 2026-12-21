@@ -251,6 +251,8 @@ struct SettingsScreen: View {
             }
             
             if isHelpExpanded {
+                TemaAppealsRows()
+                
                 ListRow(label: .default(title: L10n.commonModerationAndSafety,
                                         icon: \.admin),
                         kind: .navigationLink {

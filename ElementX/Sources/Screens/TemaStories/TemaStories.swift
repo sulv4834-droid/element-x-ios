@@ -106,6 +106,18 @@ import SwiftUI
         return true
     }
 
+    /// Sends a photo to any room (an appeal's screenshot too).
+    func sendPhoto(_ data: Data, to roomID: String) async -> Bool {
+        guard let userSession, let clientProxy else { return false }
+        let url = URL.temporaryDirectory.appending(path: "tema-photo-\(UUID().uuidString).jpg")
+        guard (try? data.write(to: url)) != nil,
+              case let .success(maxUploadSize) = await clientProxy.maxMediaUploadSize,
+              case let .success(mediaInfo) = await MediaUploadingPreprocessor(userSettings: userSession.userSettings).processMedia(at: url, maxUploadSize: maxUploadSize),
+              case let .joined(room) = await clientProxy.roomForIdentifier(roomID),
+              case .success = await room.timeline.sendMedia([mediaInfo], caption: nil, galleryEnabled: false) else { return false }
+        return true
+    }
+
     /// My stories room, created the first time; contacts are invited every time.
     private func ownRoom() async throws -> String {
         guard let clientProxy else { throw TemaPeopleError.failed }
