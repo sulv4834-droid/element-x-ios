@@ -152,7 +152,10 @@ struct TemaAppealForm: View {
                 }
                 Section {
                     PhotosPicker(selection: $pick, matching: .images) {
-                        Label(screenshot == nil ? "Приложить скриншот" : "Скриншот приложен ✓", icon: \.image)
+                        HStack(spacing: 12) {
+                            CompoundIcon(\.image)
+                            Text(screenshot == nil ? "Приложить скриншот" : "Скриншот приложен ✓")
+                        }
                     }
                 } footer: {
                     Text("К обращению добавятся модель телефона и версия: \(TemaAppeals.device)")
