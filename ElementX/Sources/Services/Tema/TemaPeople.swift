@@ -132,7 +132,8 @@ enum TemaHTTP {
     func save(username rawUsername: String?, phone rawPhone: String?, discoverable: Bool) async throws {
         let current = await load()
         let username = rawUsername.map(Self.normalizeUsername).flatMap { $0.isEmpty ? nil : $0 }
-        let phone = rawPhone?.trimmingCharacters(in: .whitespaces).flatMap { $0.isEmpty ? nil : $0 }
+        let trimmedPhone = rawPhone?.trimmingCharacters(in: .whitespaces) ?? ""
+        let phone: String? = trimmedPhone.isEmpty ? nil : trimmedPhone
         if let username, await checkUsername(username) != .ok { throw TemaPeopleError.usernameTaken }
         var topic = Self.topicPrefix + me
         if let hash = phone.flatMap(Self.phoneHash) { topic += " ph:" + hash }
