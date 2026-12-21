@@ -277,8 +277,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                               color: hasContentScanningFailure ? .compound.bgCriticalSubtle : (temaIsHidden ? TemaHiddenMode.color.opacity(0.35) : timelineItem.bubbleBackgroundColor),
                               borderColor: hasContentScanningFailure ? .compound.borderCriticalSubtle : nil)
             // TEMA: a highlighted message glows.
-            .shadow(color: TemaHighlights.shared.contains(timelineItem.id.eventID) ? TemaHighlights.glowColor.opacity(0.85) : .clear, radius: 10)
-            .shadow(color: TemaHighlights.shared.contains(timelineItem.id.eventID) ? TemaHighlights.glowColor.opacity(0.5) : .clear, radius: 22)
+            .shadow(color: TemaHighlights.shared.color(for: timelineItem.id.eventID)?.opacity(0.85) ?? .clear, radius: 10)
+            .shadow(color: TemaHighlights.shared.color(for: timelineItem.id.eventID)?.opacity(0.5) ?? .clear, radius: 22)
             // TEMA: a disappearing message shows the time it has left beside it.
             .overlay(alignment: timelineItem.isOutgoing ? .bottomLeading : .bottomTrailing) {
                 if let expiresAt = temaExpiresAt {

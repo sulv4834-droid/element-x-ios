@@ -30,6 +30,7 @@ struct RoomScreen: View {
     @State private var temaRoomPins = TemaRoomPins.shared
     @State private var isTemaUnlocked = false
     @State private var temaExtras = TemaChatExtras.shared
+    @State private var temaHighlights = TemaHighlights.shared
     
     private var isMessageSelectionActive: Bool {
         timelineContext.viewState.messageSelection.isActive
@@ -118,6 +119,11 @@ struct RoomScreen: View {
             }
             .sheet(item: $temaScheduled.editing) { editing in
                 TemaScheduledSheet(editing: editing)
+            }
+            .sheet(isPresented: Binding(get: { temaHighlights.pendingEventID != nil }, set: { if !$0 { temaHighlights.pendingEventID = nil } })) {
+                if let eventID = temaHighlights.pendingEventID {
+                    TemaHighlightPicker(eventID: eventID)
+                }
             }
             .sheet(item: $temaExtras.sheet) { sheet in
                 switch sheet {
