@@ -31,6 +31,7 @@ struct TemaPeopleScreen: View {
     @State private var check: TemaPeople.UsernameCheck?
     @State private var isSaving = false
     @State private var message: String?
+    @State private var inviteLink: String?
 
     var body: some View {
         ElementNavigationStack {
@@ -41,6 +42,18 @@ struct TemaPeopleScreen: View {
                     } label: {
                         Label("Найти людей", icon: \.search)
                     }
+                }
+                Section {
+                    if let inviteLink {
+                        ShareLink(item: inviteLink) { Label("Отправить ссылку", icon: \.shareIos) }
+                    } else {
+                        Button { createLink() } label: { Label("Создать одноразовую ссылку", icon: \.link) }
+                    }
+                    Button { openPastedLink() } label: { Label("Открыть ссылку из буфера", icon: \.copy) }
+                } header: {
+                    Text("Одноразовая ссылка")
+                } footer: {
+                    Text("По ссылке с вами сможет начать чат только один человек, и только один раз.")
                 }
                 Section {
                     TextField("@юзернейм", text: $username)
@@ -110,6 +123,27 @@ struct TemaPeopleScreen: View {
         Task {
             let result = await people.checkUsername(name)
             if TemaPeople.normalizeUsername(username) == name { check = result }
+        }
+    }
+
+    private func createLink() {
+        Task {
+            do {
+                inviteLink = try await TemaInvites.createLink(people.client)
+            } catch {
+                message = "Не удалось создать ссылку. Проверьте интернет."
+            }
+        }
+    }
+
+    private func openPastedLink() {
+        let text = UIPasteboard.general.string ?? ""
+        Task {
+            if await people.openInviteLink(text) {
+                dismiss()
+            } else {
+                message = "В буфере нет ссылки TEMA"
+            }
         }
     }
 

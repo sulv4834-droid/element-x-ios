@@ -150,6 +150,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         TemaTasks.shared.attach(flowParameters.userSession.clientProxy)
         TemaScheduled.shared.attach(flowParameters.userSession.clientProxy)
         TemaPeople.shared.attach(flowParameters.userSession.clientProxy)
+        TemaInviteGuard.shared.start(flowParameters.userSession.clientProxy)
         tasksTabDetails = .init(tag: HomeTab.tasks,
                                 title: "Задачи",
                                 icon: \.checkCircle,

@@ -77,6 +77,18 @@ enum TemaHTTP {
     }
 
     var me: String { clientProxy?.userID ?? "" }
+
+    /// The session, for TEMA's other server features (invite links).
+    var client: ClientProxyProtocol? { clientProxy }
+
+    /// Opens a one-time link found in text or tapped in a chat: a direct chat with its maker.
+    @discardableResult
+    func openInviteLink(_ text: String) async -> Bool {
+        guard let link = TemaInvites.parse(text, serverName: serverName),
+              let roomID = try? await TemaInvites.accept(link, clientProxy) else { return false }
+        openRoom?(roomID)
+        return true
+    }
     var serverName: String { clientProxy?.userIDServerName ?? "" }
 
     static func normalizeUsername(_ text: String) -> String {
@@ -209,7 +221,13 @@ enum TemaHTTP {
             openRoom?(existing)
             return
         }
-        let body: [String: Any] = ["is_direct": true, "invite": [userID], "preset": "trusted_private_chat", "topic": Self.foundTopic,
+        let roomID = try await createDirectRoom(with: userID, topic: Self.foundTopic)
+        openRoom?(roomID)
+    }
+
+    /// A new encrypted direct chat, recorded in m.direct; the topic tells the other TEMA why it may be accepted.
+    func createDirectRoom(with userID: String, topic: String) async throws -> String {
+        let body: [String: Any] = ["is_direct": true, "invite": [userID], "preset": "trusted_private_chat", "topic": topic,
                                    "initial_state": [["type": "m.room.encryption", "state_key": "", "content": ["algorithm": "m.megolm.v1.aes-sha2"]],
                                                      ["type": "m.room.history_visibility", "state_key": "", "content": ["history_visibility": "invited"]]]]
         let json = try await TemaHTTP.request(clientProxy, "POST", "/_matrix/client/v3/createRoom", json: body) as? [String: Any]
@@ -218,7 +236,7 @@ enum TemaHTTP {
         var direct = (try? await TemaHTTP.request(clientProxy, "GET", directPath, allowMissing: true) as? [String: Any]) ?? [:]
         direct[userID] = ((direct[userID] as? [String]) ?? []) + [roomID]
         _ = try? await TemaHTTP.request(clientProxy, "PUT", directPath, json: direct)
-        openRoom?(roomID)
+        return roomID
     }
 }
 

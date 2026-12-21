@@ -36,6 +36,12 @@ import SwiftUI
 
     /// Hidden text taps arrive as links; returns true when the URL was one.
     func handle(_ url: URL) -> Bool {
+        // A TEMA one-time link opens a chat with its maker instead of the browser.
+        if url.absoluteString.contains("/tema/add#") {
+            let text = url.absoluteString
+            Task { await TemaPeople.shared.openInviteLink(text) }
+            return true
+        }
         guard url.scheme == Self.spoilerScheme else { return false }
         revealed = String(url.absoluteString.dropFirst(Self.spoilerScheme.count + 1)).removingPercentEncoding ?? ""
         return true
