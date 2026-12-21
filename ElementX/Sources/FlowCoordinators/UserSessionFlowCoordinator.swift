@@ -150,9 +150,6 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         TemaTasks.shared.attach(flowParameters.userSession.clientProxy)
         TemaScheduled.shared.attach(flowParameters.userSession.clientProxy)
         TemaPeople.shared.attach(flowParameters.userSession.clientProxy)
-        TemaPeople.shared.openRoom = { [weak self] roomID in
-            self?.handleAppRoute(.room(roomID: roomID, via: []), animated: true)
-        }
         tasksTabDetails = .init(tag: HomeTab.tasks,
                                 title: "Задачи",
                                 icon: \.checkCircle,
@@ -190,6 +187,9 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         
         setupObservers()
         setupYouTab()
+        TemaPeople.shared.openRoom = { [weak self] roomID in
+            self?.handleAppRoute(.room(roomID: roomID, via: []), animated: true)
+        }
     }
     
     /// TEMA: the settings flow that fills the «Вы» tab.
