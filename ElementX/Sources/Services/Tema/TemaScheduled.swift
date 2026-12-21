@@ -120,7 +120,7 @@ nonisolated enum TemaScheduledNotifications {
                 let content = UNMutableNotificationContent()
                 content.title = item.isReminder ? "🔔 Напоминание" : "⏰ Отложенное сообщение"
                 content.body = item.isReminder ? item.text : "Откройте TEMA, чтобы оно ушло: " + item.text
-                content.sound = .default
+                content.sound = UNNotificationSound(named: UNNotificationSoundName("tema_reminder.wav"))
                 content.userInfo = ["room_id": item.roomID]
                 let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: item.at)
                 center.add(UNNotificationRequest(identifier: prefix + item.id,

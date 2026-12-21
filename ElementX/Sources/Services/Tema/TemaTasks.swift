@@ -266,7 +266,7 @@ nonisolated enum TemaTaskReminders {
                 let content = UNMutableNotificationContent()
                 content.title = "ВЫПОЛНИТЕ ЗАДАЧУ:"
                 content.body = title
-                content.sound = .default
+                content.sound = UNNotificationSound(named: UNNotificationSoundName("tema_reminder.wav"))
                 let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
                 let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
                 center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))

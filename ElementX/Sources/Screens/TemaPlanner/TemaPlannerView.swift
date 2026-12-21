@@ -305,7 +305,7 @@ nonisolated enum TemaPlannerReminders {
                     let content = UNMutableNotificationContent()
                     content.title = (task["important"] as? Bool == true ? "🔥 " : "") + (task["title"] as? String ?? "")
                     content.body = lead == 0 ? "Сейчас, \(time)" : "В \(time) · \(leadText(lead))"
-                    content.sound = .default
+                    content.sound = UNNotificationSound(named: UNNotificationSoundName("tema_reminder.wav"))
                     content.interruptionLevel = .timeSensitive
                     let trigger = UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at),
                                                                 repeats: false)
