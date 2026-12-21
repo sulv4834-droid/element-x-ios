@@ -31,6 +31,7 @@ struct RoomScreen: View {
     @State private var isTemaUnlocked = false
     @State private var temaExtras = TemaChatExtras.shared
     @State private var temaHighlights = TemaHighlights.shared
+    @State private var temaNotes = TemaNotes.shared
     
     private var isMessageSelectionActive: Bool {
         timelineContext.viewState.messageSelection.isActive
@@ -108,6 +109,7 @@ struct RoomScreen: View {
                 if !isMessageSelectionActive {
                     VStack(spacing: 0) {
                         TemaScheduledStrip(roomID: timelineContext.viewState.roomID)
+                        TemaNotesChip(roomID: timelineContext.viewState.roomID)
                         if timelineContext.viewState.isDM {
                             TemaChatTasksBar(roomID: timelineContext.viewState.roomID, editing: $temaTasks.editing)
                         }
@@ -124,6 +126,11 @@ struct RoomScreen: View {
             .sheet(isPresented: Binding(get: { temaHighlights.pendingEventID != nil }, set: { if !$0 { temaHighlights.pendingEventID = nil } })) {
                 if let eventID = temaHighlights.pendingEventID {
                     TemaHighlightPicker(eventID: eventID)
+                }
+            }
+            .sheet(isPresented: Binding(get: { temaNotes.openRoomID != nil }, set: { if !$0 { temaNotes.openRoomID = nil } })) {
+                if let roomID = temaNotes.openRoomID {
+                    TemaNotesSheet(roomID: roomID)
                 }
             }
             .sheet(item: $temaExtras.sheet) { sheet in

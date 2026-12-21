@@ -42,6 +42,12 @@ struct RoomAttachmentPicker: View {
             }
             
             Button {
+                TemaNotes.shared.openRoomID = context.viewState.temaRoomID
+            } label: {
+                Label("Заметка для себя", icon: \.compose)
+            }
+            
+            Button {
                 TemaChatExtras.shared.open(.stickers, roomID: context.viewState.temaRoomID)
             } label: {
                 Label("Стикеры", icon: \.reaction)
