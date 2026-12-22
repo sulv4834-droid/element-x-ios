@@ -1,0 +1,40 @@
+workflows:
+  tema-ios-check:
+    name: TEMA iOS build check
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: tema
+          include: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Xcode version
+        script: xcodebuild -version
+      - name: Install tools
+        script: |
+          export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
+          brew install xcodegen swiftlint swiftformat sourcery swiftgen pkl
+      - name: Generate the project
+        script: |
+          if ! xcodebuild -version | grep -q "Xcode 27"; then sed -i '' '/projectFileFormat: xcproj/d' project.yml; fi
+          xcodegen
+      - name: Build for the simulator
+        script: |
+          set -o pipefail
+          SIM=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];devs=[x for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];pro=[x for x in devs if x['name'].endswith(' Pro')];print((pro or devs)[0]['udid'])")
+          xcodebuild -project ElementX.xcodeproj -scheme ElementX \
+            -destination "id=$SIM" \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -E "error:|Undefined symbol|fatal error" build.log | grep -v "^ */Applications" | sort -u | head -40 > errors.txt || true
+          echo "===== TEMA: errors ====="
+          cat errors.txt
+          grep -q "BUILD SUCCEEDED" build.log
+    artifacts:
+      - build.log
+      - errors.txt
